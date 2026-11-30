@@ -1,0 +1,853 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mewtoy ส่งออก Sabuy Soft</title>
+<!-- หน้าแยก v2026.11.30-b — ส่งออกยอดขาย → Sabuy Soft (ตัวเดียวกับปุ่มในแท็บ Report ของ POS index.html v2026.11.30-a)
+     ใช้ PIN พนักงานเดิม (ไม่ต้องสร้างไอดีใหม่) · อ่านอย่างเดียว ไม่เขียนชีต · ลิงก์ Apps Script ใช้ค่าเดียวกับ POS (Settings) -->
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+body{font-family:"Sarabun","Noto Sans Thai",Tahoma,sans-serif;background:#f3f4f6}
+.sb-pill{border:1px solid #d1d5db;background:#fff;border-radius:999px;padding:3px 11px;font-size:13px;font-weight:600;color:#374151;cursor:pointer}
+.sb-pill:hover{background:#f3f4f6}
+.sb-pill.on{background:#047857;border-color:#047857;color:#fff}
+.sb-pill:disabled{opacity:.5;cursor:wait}
+</style>
+</head>
+<body class="min-h-screen">
+
+  <div id="loginCard" class="min-h-screen flex items-center justify-center p-4">
+    <form id="loginForm" class="bg-white rounded-xl shadow p-6 w-full max-w-sm flex flex-col gap-3" autocomplete="off">
+      <h1 class="font-semibold text-gray-800 text-lg">📤 ส่งออกยอดขาย → Sabuy Soft</h1>
+      <p class="text-xs text-gray-500">ใส่ PIN เดียวกับที่ใช้เข้า POS · ต้องมีสิทธิ์ดู Report · หน้านี้อ่านข้อมูลอย่างเดียว</p>
+      <label class="text-sm">PIN
+        <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" class="mt-1 w-full border-2 border-gray-200 rounded-lg px-3 py-2 text-lg tracking-widest focus:outline-none focus:border-emerald-500">
+      </label>
+      <label class="text-sm" id="branchWrap">สาขาที่ล็อกอิน
+        <select id="branchSelect" class="mt-1 w-full border-2 border-gray-200 rounded-lg px-3 py-2 bg-white"></select>
+        <span class="block text-xs text-gray-400 mt-1">เครื่องนี้ยังไม่เคยตั้งรหัสสาขาใน POS — เลือกสาขาตามสิทธิ์ของ PIN (ไม่บันทึกทับค่าของ POS)</span>
+      </label>
+      <p id="loginErr" class="hidden text-sm text-red-600"></p>
+      <button id="loginBtn" type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg px-5 py-2.5 font-semibold">เข้าใช้งาน</button>
+      <p class="text-[11px] text-gray-400">ไม่ได้ใช้งาน 30 นาที ระบบออกจากระบบเอง · v2026.11.30-b</p>
+    </form>
+  </div>
+
+  <!-- 📤 ส่งออกยอดขาย → Sabuy Soft — v2026.11.30-a (mockup_sabuy_export.html v2026.11.30-d) -->
+  <div id="sabuyModal" class="hidden flex justify-center p-2 sm:p-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-5xl p-4 sm:p-5 flex flex-col gap-3 my-2 border border-gray-200">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h1 class="font-semibold text-gray-800 text-lg">📤 ส่งออกยอดขาย → Sabuy Soft <span class="text-xs font-normal text-gray-400">หน้าแยก v2026.11.30-b</span></h1><p class="text-xs text-emerald-700" id="sbWho"></p>
+          <p class="text-xs text-gray-500">สรุปสินค้าที่ขาย (บาร์โค้ด · จำนวน · ราคา) + ค่าส่ง/บริการ/มัดจำ ไปเปิดบิลและตัดสต็อกในโปรแกรมเก่า · ดึงจาก Report รายวัน (ตัวเลขชุดเดียวกัน) + บิลแท็บ WS</p>
+        </div>
+        <button id="sbClose" type="button" class="px-3 py-1.5 rounded-lg text-gray-600 hover:bg-gray-100 font-medium">🔒 ออกจากระบบ</button>
+      </div>
+
+      <div class="border border-gray-200 rounded-lg p-3 flex flex-col gap-2">
+        <div class="font-semibold text-gray-800 text-sm">① ตั้งสัปดาห์ (1 สัปดาห์ = 1 บิลใน Sabuy Soft)</div>
+        <div class="flex flex-wrap items-center gap-2 text-sm">
+          <span class="text-gray-500 text-xs w-14">เดือน</span>
+          <input id="sbMonth" type="month" class="border border-gray-300 rounded-lg px-2 py-1">
+          <button id="sbResetWk" type="button" class="sb-pill">↺ ตั้งค่าเริ่มต้น</button>
+          <button id="sbAddWk" type="button" class="sb-pill">＋ เพิ่มสัปดาห์</button>
+          <button id="sbLoadMonth" type="button" class="sb-pill">⬇ โหลดยอดทั้งเดือน</button>
+        </div>
+        <div class="overflow-x-auto"><table class="w-full text-sm" style="min-width:600px">
+          <thead><tr class="text-gray-500 text-xs border-b"><th class="text-left p-1">เลือก</th><th class="text-left p-1">สัปดาห์</th><th class="text-left p-1">ตั้งแต่</th><th class="text-left p-1">ถึง</th><th class="text-right p-1">วัน</th><th class="text-right p-1">บิล</th><th class="text-right p-1">ยอด (Report)</th><th></th></tr></thead>
+          <tbody id="sbWkBody"></tbody>
+          <tfoot><tr class="border-t"><td colspan="4" class="p-1"><b>รวมทุกสัปดาห์</b> <span id="sbMonTot" class="text-xs text-gray-500"></span></td><td id="sbFDays" class="text-right p-1"></td><td id="sbFBills" class="text-right p-1"></td><td id="sbFAmt" class="text-right p-1 font-bold"></td><td></td></tr></tfoot>
+        </table></div>
+        <div id="sbWkWarn" class="hidden text-xs rounded-lg px-3 py-2 bg-amber-50 text-amber-800"></div>
+        <p class="text-xs text-gray-500">ค่าเริ่มต้น: ตัดทุกวันอาทิตย์ (จ–อา) · ต้น/ท้ายเดือนที่สั้นกว่า 3 วันรวมกับสัปดาห์ติดกัน · แก้วันที่เองได้ ระบบจำไว้ต่อเดือนในเครื่องนี้ · ยอด/บิลขึ้นเฉพาะวันที่โหลดแล้ว</p>
+
+        <div class="flex flex-wrap items-center gap-2 text-sm" id="sbBranchRow"><span class="text-gray-500 text-xs w-14">สาขา</span></div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="sbLoad" type="button" class="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm">⬇ โหลดข้อมูลสัปดาห์ที่เลือก</button>
+          <span id="sbStatus" class="text-xs text-gray-500"></span>
+        </div>
+      </div>
+
+      <div class="border border-gray-200 rounded-lg p-3 flex flex-col gap-2">
+        <div class="font-semibold text-gray-800 text-sm">② เลือกรายการ</div>
+        <div class="flex flex-wrap items-center gap-1.5 text-sm" id="sbPay"><span class="text-gray-500 text-xs w-20">รับเงินทาง</span>
+          <button type="button" class="sb-pill on" data-v="all">ทั้งหมด</button><button type="button" class="sb-pill" data-v="cash">💵 เงินสด</button><button type="button" class="sb-pill" data-v="tr">🏦 โอน</button><button type="button" class="sb-pill" data-v="card">💳 รูดบัตร</button><button type="button" class="sb-pill" data-v="copay">🤝 คนละครึ่ง</button>
+        </div>
+        <div class="hidden flex flex-wrap items-center gap-1.5 text-sm" id="sbBank"><span class="text-gray-500 text-xs w-20">บัญชีโอน</span></div>
+        <div class="flex flex-wrap items-center gap-1.5 text-sm" id="sbGrp"><span class="text-gray-500 text-xs w-20">กลุ่มลูกค้า</span>
+          <button type="button" class="sb-pill on" data-v="all">ทั้งหมด</button><button type="button" class="sb-pill" data-v="n">ลูกค้าทั่วไป (หน้าร้าน/เว็บ)</button><button type="button" class="sb-pill" data-v="ws">พ่อค้าส่ง WS</button><button type="button" class="sb-pill" data-v="pre">ใบจอง (มัดจำ + รับของ)</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
+          <label class="flex items-center gap-2"><span class="text-gray-500 text-xs w-24 shrink-0">จ่ายหลายทาง</span><select id="sbOptMix" class="border border-gray-300 rounded-lg px-2 py-1 text-sm min-w-0 flex-1"><option value="major">ใส่ทั้งบิลกับช่องทางที่จ่ายมากสุด</option><option value="skip">แยกไว้ ไม่ใส่ในไฟล์ (ทำเอง)</option></select></label>
+          <label class="flex items-center gap-2"><span class="text-gray-500 text-xs w-24 shrink-0">มัดจำ</span><select id="sbOptDep" class="border border-gray-300 rounded-lg px-2 py-1 text-sm min-w-0 flex-1"><option value="A">ใส่วันที่รับเงิน · ตอนรับของหักมัดจำ (ตรง Report)</option><option value="B">ไม่ใส่ · ใส่เต็มตอนรับของ</option></select></label>
+          <label class="flex items-center gap-2"><span class="text-gray-500 text-xs w-24 shrink-0">ค่าส่ง/บริการ</span><select id="sbOptSvc" class="border border-gray-300 rounded-lg px-2 py-1 text-sm min-w-0 flex-1"><option value="on">ใส่เป็นบรรทัดแยก</option><option value="off">ไม่ใส่</option></select></label>
+          <label class="flex items-center gap-2"><span class="text-gray-500 text-xs w-24 shrink-0">รวมบรรทัด</span><select id="sbOptGrp" class="border border-gray-300 rounded-lg px-2 py-1 text-sm min-w-0 flex-1"><option value="day">รวมต่อวัน × สินค้า × ราคา</option><option value="range">รวมทั้งช่วง × สินค้า × ราคา</option><option value="bill">รายบิล (ไม่รวม)</option></select></label>
+        </div>
+      </div>
+
+      <div class="border border-gray-200 rounded-lg p-3 flex flex-col gap-2">
+        <div class="font-semibold text-gray-800 text-sm">③ ตรวจยอดก่อนส่งออก <span id="sbSel" class="font-normal text-gray-500 text-xs"></span></div>
+        <div id="sbRecon" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"></div>
+        <div id="sbReconNote" class="text-xs text-gray-600"></div>
+        <div class="overflow-x-auto max-h-[45vh] overflow-y-auto border border-gray-100 rounded-lg"><table class="w-full text-xs sm:text-sm" style="min-width:760px">
+          <thead class="sticky top-0 bg-gray-50"><tr class="text-gray-500 text-xs"><th class="text-left p-1.5">วันที่</th><th class="text-left p-1.5">สาขา</th><th class="text-left p-1.5">บาร์โค้ด/รหัส</th><th class="text-left p-1.5">รายการ</th><th class="text-right p-1.5">จำนวน</th><th class="text-right p-1.5">ราคา/หน่วย</th><th class="text-right p-1.5">ยอดเงิน</th><th class="text-left p-1.5">กลุ่ม</th><th class="text-left p-1.5">รับเงิน</th></tr></thead>
+          <tbody id="sbTb"><tr><td colspan="9" class="p-3 text-gray-400">เลือกสัปดาห์ แล้วกด ⬇ โหลดข้อมูล</td></tr></tbody>
+        </table></div>
+        <div class="flex flex-wrap gap-2 justify-end">
+          <button id="sbDlCsv" type="button" class="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold text-sm">CSV (UTF-8)</button>
+          <button id="sbDlCheck" type="button" class="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold text-sm">📊 Excel ตรวจ (รายบิล)</button>
+          <button id="sbDlXlsx" type="button" class="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm">📥 ดาวน์โหลดไฟล์ Sabuy Soft (.xlsx)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<div id="toast" class="hidden fixed bottom-6 right-6 z-50">
+  <div id="toastInner" class="px-5 py-3 rounded-lg shadow-lg text-white font-medium"></div>
+</div>
+
+<script>
+/* ---------- ตัวช่วยที่ยกมาจาก POS index.html (ค่า/ชื่อเดียวกัน) ---------- */
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxrxZDbLlgo3n4Bh-YLUvoWDxOCKZWAOtBqFr-3cz1vGKqjPbjBAnL6zT9sO4K_ZCQgIg/exec";
+const APPS_SCRIPT_URL_STORAGE_KEY = "pos_apps_script_url";
+const BRANCH_CODE_STORAGE_KEY = "pos_branch_code";
+const BRANCH_LIST = ["M1", "M4", "Event", "Website"];
+const ADMIN_ROLE = "Master";
+let currentStaff = null;
+let loginBranch = "";
+function lsRead_(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+function getAppsScriptUrl() { const s = lsRead_(APPS_SCRIPT_URL_STORAGE_KEY).trim(); return s || APPS_SCRIPT_URL; }
+function getBranchCode() { return loginBranch || lsRead_(BRANCH_CODE_STORAGE_KEY).trim(); }
+function isAdminRole(role) { return String(role || "").trim().toLowerCase() === ADMIN_ROLE.toLowerCase(); }
+function formatMoney(value) { return Number(value || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function escapeHtml(str) { return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+let toastTimer = null;
+function showToast(message, type) {
+  const toast = document.getElementById("toast"), inner = document.getElementById("toastInner");
+  inner.textContent = message;
+  inner.className = "px-5 py-3 rounded-lg shadow-lg text-white font-medium " + (type === "error" ? "bg-red-500" : "bg-emerald-600");
+  toast.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.add("hidden"), 3000);
+}
+function bcCopyBtn_(barcode, size) {
+  const bc = String(barcode || "");
+  const sz = { sm: "text-[12px] px-1.5", md: "text-[13px] px-1.5 py-0.5", lg: "text-lg font-bold px-2 py-0.5 leading-none", pill: "text-sm sm:text-base font-bold px-2 py-0.5" }[size] || "text-[12px] px-1.5";
+  return `<button type="button" class="bc-copy-btn inline-flex items-center gap-1 align-baseline font-mono font-semibold text-blue-800 bg-blue-50 border border-blue-200 hover:bg-blue-100 hover:border-blue-300 rounded-md whitespace-nowrap flex-shrink-0 transition-colors ${sz}" data-bc="${escapeHtml(bc)}" title="คลิกเพื่อคัดลอกบาร์โค้ด" tabindex="0">${escapeHtml(bc)}<i class="fa-regular fa-copy opacity-50" style="font-size:.75em"></i></button>`;
+}
+function setupBarcodeCopy_() {
+  const tip = document.createElement("div");
+  tip.id = "bcCopyTip";
+  tip.textContent = "คัดลอกแล้ว ✓";
+  tip.style.cssText = "position:fixed;z-index:200;background:#166534;color:#fff;font-size:12px;font-weight:600;border-radius:6px;padding:3px 9px;pointer-events:none;opacity:0;transition:opacity .15s";
+  document.body.appendChild(tip);
+  const done = (btn) => {
+    btn.classList.add("bg-green-100", "border-green-300", "text-green-800");
+    const r = btn.getBoundingClientRect();
+    tip.style.left = Math.max(8, r.left) + "px";
+    tip.style.top = Math.max(8, r.top - 30) + "px";
+    tip.style.opacity = "1";
+    clearTimeout(btn._bcT);
+    btn._bcT = setTimeout(() => { btn.classList.remove("bg-green-100", "border-green-300", "text-green-800"); tip.style.opacity = "0"; }, 1200);
+  };
+  // capture: กันคลิกไปโดนแถว/checkbox/label ที่ครอบอยู่
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest && e.target.closest(".bc-copy-btn");
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const bc = btn.getAttribute("data-bc") || "";
+    const fallback = () => {
+      const ta = document.createElement("textarea");
+      ta.value = bc; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); } catch (err) {}
+      ta.remove();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(bc).catch(fallback);
+    else fallback();
+    done(btn);
+    // ปุ่มในตะกร้า: คืนโฟกัสให้ช่องยิงบาร์โค้ด
+    if (btn.closest("#cartTableBody") && typeof refocusScanInput === "function") refocusScanInput();
+  }, true);
+}
+
+function storewdBarcodeChip_(barcode) {
+  return barcode
+    ? bcCopyBtn_(barcode, "sm") + " "
+    : `<span class="bg-gray-50 border border-dashed border-gray-300 text-gray-400 text-[11px] px-1.5 py-0.5 rounded whitespace-nowrap">ไม่มีบาร์โค้ด</span>`;
+}
+
+/* =====================================================================
+   📤 ส่งออกยอดขาย → Sabuy Soft — v2026.11.30-a (mockup_sabuy_export.html v2026.11.30-d)
+   ดึง getDailySummary (ชุดเดียวกับหน้า Report) ทีละวัน × สาขา + getWSInvoices (แท็บ WS)
+   → สรุปสินค้าที่ขาย/ค่าส่ง/บริการ/มัดจำ ต่อสัปดาห์ ไปเปิดบิล + ตัดสต็อกในโปรแกรม Sabuy Soft
+   ไม่เขียนอะไรลงชีต (อ่านอย่างเดียว)
+   ===================================================================== */
+const SB_VER = "v2026.11.30-a";
+const SB_SHIP_CODES = ["789", "678", "456"];
+const SB_MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const SB_DOW = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
+const SB_PAY = { cash: "เงินสด", tr: "โอน", card: "บัตร", copay: "คนละครึ่ง", other: "อื่นๆ", unpaid: "ค้างชำระ" };
+const SB_GRP = { n: "ทั่วไป", ws: "พ่อค้าส่ง", pre: "ใบจอง" };
+const sb = { cache: {}, ws: {}, wsErr: {}, weeks: [], pick: 0, st: { p: "all", b: "all", c: "all" }, defBank: {}, loading: false, view: null };
+
+function sbIso(d) { return d.toISOString().slice(0, 10); }
+function sbPd(s) { return new Date(s + "T00:00:00Z"); }
+function sbDays(from, to) {
+  const out = [];
+  if (!from || !to || from > to) return out;
+  for (let t = sbPd(from); sbIso(t) <= to && out.length < 400; t = new Date(t.getTime() + 864e5)) out.push(sbIso(t));
+  return out;
+}
+function sbFmtD(iso) { const d = sbPd(iso); return String(d.getUTCDate()).padStart(2, "0") + " " + SB_MON[d.getUTCMonth()] + " " + String(d.getUTCFullYear()).slice(2); }
+function sbBkkDate(x) { try { const d = new Date(x); if (isNaN(d)) return ""; return d.toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" }); } catch (e) { return ""; } }
+function sbTodayIso() { return sbBkkDate(new Date()); }
+function sbR2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+function sbMoney(n) { return Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+function sbDefaultWeeks(ym) {
+  const [y, m] = ym.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const chunks = [];
+  let start = 1;
+  for (let d = 1; d <= last; d++) {
+    const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    if (dow === 0 || d === last) { chunks.push([start, d]); start = d + 1; }
+  }
+  if (chunks.length > 1 && chunks[0][1] - chunks[0][0] + 1 < 3) { chunks[1][0] = chunks[0][0]; chunks.shift(); }
+  const n = chunks.length;
+  if (n > 1 && chunks[n - 1][1] - chunks[n - 1][0] + 1 < 3) { chunks[n - 2][1] = chunks[n - 1][1]; chunks.pop(); }
+  const p2 = (x) => String(x).padStart(2, "0");
+  return chunks.map(([a, b]) => ({ from: `${y}-${p2(m)}-${p2(a)}`, to: `${y}-${p2(m)}-${p2(b)}` }));
+}
+function sbLsGet(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+function sbLsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function sbSaveWeeks() { sbLsSet("sabuyWeeks:" + document.getElementById("sbMonth").value, sb.weeks); }
+function sbLoadWeeksFor(ym) {
+  const saved = sbLsGet("sabuyWeeks:" + ym);
+  sb.weeks = Array.isArray(saved) && saved.length ? saved : sbDefaultWeeks(ym);
+  // เลือกสัปดาห์ที่มีวันนี้ ไม่งั้นสัปดาห์สุดท้ายที่ผ่านมาแล้ว
+  const today = sbTodayIso();
+  let pick = sb.weeks.findIndex((w) => w.from <= today && today <= w.to);
+  if (pick < 0) { pick = 0; sb.weeks.forEach((w, i) => { if (w.from <= today) pick = i; }); }
+  sb.pick = pick;
+}
+
+// ---------- branches ----------
+function sbViewBranches() {
+  const own = getBranchCode();
+  const isAdmin = !!currentStaff && isAdminRole(currentStaff.role);
+  const extra = isAdmin ? BRANCH_LIST.filter((c) => c !== own)
+    : ((currentStaff && Array.isArray(currentStaff.viewBranches)) ? currentStaff.viewBranches : []).filter((c) => c && c !== own);
+  const all = [own].concat(extra).filter(Boolean);
+  return BRANCH_LIST.filter((c) => all.indexOf(c) !== -1).concat(all.filter((c) => BRANCH_LIST.indexOf(c) === -1));
+}
+function sbRenderBranches() {
+  const row = document.getElementById("sbBranchRow");
+  const saved = sbLsGet("sabuyBranches");
+  row.innerHTML = '<span class="text-gray-500 text-xs w-14">สาขา</span>' + sbViewBranches().map((c) => {
+    const on = Array.isArray(saved) ? saved.indexOf(c) !== -1 : c !== "Event";
+    return `<label class="flex items-center gap-1 mr-2"><input type="checkbox" class="sb-br" id="sbBr_${escapeHtml(c)}" value="${escapeHtml(c)}" ${on ? "checked" : ""}> ${escapeHtml(c)}</label>`;
+  }).join("");
+  row.querySelectorAll(".sb-br").forEach((el) => el.addEventListener("change", () => { sbLsSet("sabuyBranches", sbSelBranches()); sbRenderWeeks(); sbRender(); }));
+}
+function sbSelBranches() { return Array.from(document.querySelectorAll("#sbBranchRow .sb-br")).filter((x) => x.checked).map((x) => x.value); }
+
+// ---------- loading ----------
+async function sbPost(body) {
+  const r = await fetch(getAppsScriptUrl(), {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(Object.assign({ pin: currentStaff.pin, branch: getBranchCode() }, body))
+  });
+  const j = await r.json();
+  if (!j || j.status !== "success") throw new Error((j && j.message) || "โหลดข้อมูลไม่สำเร็จ");
+  return j;
+}
+async function sbLoadRange(days, branches, label) {
+  if (sb.loading) return;
+  if (getAppsScriptUrl() === "YOUR_URL_HERE") { showToast("กรุณาวางลิงก์ Apps Script Web App ที่แท็บ Settings ก่อน", "error"); return; }
+  if (!branches.length) { showToast("เลือกสาขาอย่างน้อย 1 สาขา", "error"); return; }
+  const today = sbTodayIso();
+  const tasks = [];
+  branches.forEach((b) => days.forEach((d) => {
+    if (d > today) return; // วันในอนาคต ไม่มีข้อมูล
+    const key = b + "|" + d;
+    if (sb.cache[key] && d < today) return; // วันนี้โหลดใหม่ทุกครั้ง
+    tasks.push({ b, d, key });
+  }));
+  sb.loading = true;
+  const status = document.getElementById("sbStatus");
+  let done = 0, failed = 0;
+  const total = tasks.length + branches.filter((b) => !sb.ws[b]).length;
+  const tick = () => { status.textContent = `กำลังโหลด${label ? " " + label : ""} ${done}/${total}…`; };
+  tick();
+  ["sbLoad", "sbLoadMonth"].forEach((id) => { document.getElementById(id).disabled = true; });
+  try {
+    // บิล WS (แท็บ WS) — ครั้งเดียวต่อสาขาต่อการเปิดหน้านี้
+    await Promise.all(branches.filter((b) => !sb.ws[b]).map(async (b) => {
+      try { const j = await sbPost({ action: "getWSInvoices", viewBranch: b }); sb.ws[b] = j.invoices || []; delete sb.wsErr[b]; }
+      catch (e) { sb.wsErr[b] = e.message || String(e); }
+      done++; tick();
+    }));
+    let i = 0;
+    const worker = async () => {
+      while (i < tasks.length) {
+        const t = tasks[i++];
+        try { sb.cache[t.key] = await sbPost({ action: "getDailySummary", date: t.d, viewBranch: t.b }); }
+        catch (e) { failed++; sb.cache[t.key + "!err"] = e.message || String(e); }
+        if (sb.cache[t.key]) delete sb.cache[t.key + "!err"];
+        done++; tick();
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(6, tasks.length) }, worker));
+    const firstErr = Object.keys(sb.cache).filter((k) => k.endsWith("!err")).map((k) => sb.cache[k])[0] || "";
+    status.textContent = failed ? `⚠️ โหลดไม่สำเร็จ ${failed} รายการ${firstErr ? " (" + firstErr + ")" : ""} — กดโหลดอีกครั้ง` : `โหลดแล้ว ✓ (${new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })})`;
+  } finally {
+    sb.loading = false;
+    ["sbLoad", "sbLoadMonth"].forEach((id) => { document.getElementById(id).disabled = false; });
+    sbRenderWeeks();
+    sbRender();
+  }
+}
+
+// ---------- day stats (จาก Report) ----------
+function sbDayReport(s) {
+  const p = s.payments || {}, dp = s.deposits || {}, w = s.wsSales || {};
+  const store = (+p.cash || 0) + (+p.transfer || 0) + (+p.card || 0) + (+p.copay || 0);
+  const preCount = (s.preRows || []).filter((r) => !r.noDeposit && (+r.depositAmount || 0) > 0).length;
+  return { amt: store + (+dp.total || 0) + (+w.invoicedToday || 0), bills: (+s.billCount || 0) + preCount + (+w.invoicedCount || 0) };
+}
+function sbRangeStat(days, branches) {
+  let amt = 0, bills = 0, loaded = 0, need = 0;
+  const today = sbTodayIso();
+  days.forEach((d) => branches.forEach((b) => {
+    if (d > today) return;
+    need++;
+    const s = sb.cache[b + "|" + d];
+    if (!s) return;
+    loaded++;
+    const r = sbDayReport(s); amt += r.amt; bills += r.bills;
+  }));
+  return { amt, bills, loaded, need };
+}
+
+// ---------- week table ----------
+function sbRenderWeeks() {
+  const branches = sbSelBranches();
+  let fD = 0, fB = 0, fA = 0, anyPartial = false;
+  document.getElementById("sbWkBody").innerHTML = sb.weeks.map((w, i) => {
+    const days = sbDays(w.from, w.to);
+    const st = sbRangeStat(days, branches);
+    fD += days.length; fB += st.bills; fA += st.amt;
+    const part = st.loaded < st.need;
+    if (part) anyPartial = true;
+    const amtTxt = st.loaded === 0 ? '<span class="text-gray-400">ยังไม่โหลด</span>' : sbMoney(st.amt) + (part ? ' <span class="text-amber-600" title="โหลดยังไม่ครบทุกวัน">*</span>' : "");
+    const dn = (s) => s ? SB_DOW[sbPd(s).getUTCDay()] : "";
+    return `<tr class="border-b border-gray-100 ${i === sb.pick ? "bg-emerald-50" : ""}">
+      <td class="p-1"><input type="radio" name="sbWkPick" id="sbWkPick_${i}" class="sb-wkp" data-i="${i}" ${i === sb.pick ? "checked" : ""}></td>
+      <td class="p-1 font-semibold whitespace-nowrap">Week ${i + 1}</td>
+      <td class="p-1 whitespace-nowrap"><input type="date" id="sbWkFrom_${i}" class="sb-wkd border border-gray-300 rounded px-1 py-0.5" data-i="${i}" data-k="from" value="${w.from || ""}"> <span class="text-gray-400 text-xs">${dn(w.from)}</span></td>
+      <td class="p-1 whitespace-nowrap"><input type="date" id="sbWkTo_${i}" class="sb-wkd border border-gray-300 rounded px-1 py-0.5" data-i="${i}" data-k="to" value="${w.to || ""}"> <span class="text-gray-400 text-xs">${dn(w.to)}</span></td>
+      <td class="p-1 text-right">${days.length}</td>
+      <td class="p-1 text-right">${st.loaded ? st.bills : "-"}</td>
+      <td class="p-1 text-right tabular-nums">${amtTxt}</td>
+      <td class="p-1 text-right"><button type="button" class="sb-wkdel text-gray-400 hover:text-red-600 px-1" data-i="${i}" title="ลบสัปดาห์">✕</button></td></tr>`;
+  }).join("");
+  document.getElementById("sbFDays").textContent = fD;
+  document.getElementById("sbFBills").textContent = fB || "-";
+  document.getElementById("sbFAmt").innerHTML = fA ? sbMoney(fA) + (anyPartial ? ' <span class="text-amber-600">*</span>' : "") : "-";
+  const ym = document.getElementById("sbMonth").value;
+  const [y, m] = ym.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const monthDays = [];
+  for (let d = 1; d <= last; d++) monthDays.push(`${ym}-${String(d).padStart(2, "0")}`);
+  const ms = sbRangeStat(monthDays, branches);
+  document.getElementById("sbMonTot").textContent = ms.loaded ? `(ยอดทั้งเดือนตาม Report ${sbMoney(ms.amt)}${ms.loaded < ms.need ? " — โหลดแล้ว " + ms.loaded + "/" + ms.need + " วัน×สาขา" : ""})` : "";
+  // ตรวจวันซ้อน/ตกหล่น
+  const cover = {}, warn = [];
+  sb.weeks.forEach((w, i) => {
+    if (!(w.from && w.to) || w.from > w.to) { warn.push(`Week ${i + 1} วันที่ไม่ถูกต้อง`); return; }
+    sbDays(w.from, w.to).forEach((k) => { if (cover[k]) warn.push(`${k.slice(8)}/${k.slice(5, 7)} อยู่ทั้ง Week ${cover[k]} และ Week ${i + 1}`); cover[k] = i + 1; });
+  });
+  const miss = monthDays.filter((k) => !cover[k]).map((k) => +k.slice(8));
+  if (miss.length) warn.push("ยังไม่อยู่ในสัปดาห์ไหน: วันที่ " + miss.join(", "));
+  const ww = document.getElementById("sbWkWarn");
+  ww.classList.toggle("hidden", !warn.length);
+  ww.textContent = "⚠️ " + Array.from(new Set(warn)).slice(0, 5).join(" · ");
+}
+
+// ---------- build bills for the selected range ----------
+function sbIsSvc(it) {
+  const bc = String(it.barcode || "").trim();
+  const nm = String(it.name || "");
+  return SB_SHIP_CODES.indexOf(bc) !== -1 || /ค่าส่ง|ค่าบริการ|ค่าจัดส่ง/.test(nm);
+}
+function sbDefBank(branch, s) {
+  const tb = (s && s.transferByBank) || {};
+  const k = Object.keys(tb).find((x) => tb[x] && tb[x].isDefault);
+  if (k) sb.defBank[branch] = k;
+  return sb.defBank[branch] || "";
+}
+function sbCollect(from, to, branches) {
+  const days = sbDays(from, to);
+  const bills = [];
+  const rep = { cash: 0, tr: 0, card: 0, copay: 0, other: 0, ws: 0, byBank: {}, missing: 0, crossBad: [] };
+  const today = sbTodayIso();
+  // ผ่านรอบแรกเพื่อหาบัญชีค่าเริ่มต้นของแต่ละสาขา
+  branches.forEach((b) => days.forEach((d) => sbDefBank(b, sb.cache[b + "|" + d])));
+  branches.forEach((br) => days.forEach((d) => {
+    if (d > today) return;
+    const s = sb.cache[br + "|" + d];
+    if (!s) { rep.missing++; return; }
+    const defBank = sbDefBank(br, s);
+    const p = s.payments || {}, dp = s.deposits || {};
+    rep.cash += (+p.cash || 0) + (+dp.cash || 0);
+    rep.tr += (+p.transfer || 0) + (+dp.transfer || 0);
+    rep.card += +p.card || 0;
+    rep.copay += +p.copay || 0;
+    rep.other += +dp.other || 0;
+    rep.ws += +(s.wsSales && s.wsSales.invoicedToday) || 0;
+    Object.keys(s.transferByBank || {}).forEach((k) => { const v = s.transferByBank[k]; rep.byBank[k] = (rep.byBank[k] || 0) + (+v.store || 0) + (+v.pre || 0); });
+    if (s.crossCheckOk === false) rep.crossBad.push(br + " " + sbFmtD(d));
+
+    (s.bills || []).forEach((b) => {
+      const lines = (b.items || []).map((it) => ({
+        bc: String(it.barcode || "").trim(), name: String(it.name || ""), qty: +it.qty || 0, amt: sbR2(it.lineTotal),
+        grp: it.type === "ws" ? "ws" : it.type === "rec" ? "pre" : "n", svc: sbIsSvc(it)
+      }));
+      const oldDep = sbR2((+b.oldDepositCash || 0) + (+b.oldDepositTransfer || 0));
+      if (oldDep > 0) lines.push({ bc: "DEP-", name: "หักมัดจำใบจอง (รับไว้แล้ว)", qty: 1, amt: -oldDep, grp: "pre", svc: false, dep: true });
+      bills.push({
+        kind: "pos", date: d, branch: br, ref: b.transactionId, time: b.timestamp, cust: b.customerName || "",
+        lines, parts: { cash: +b.cashPaid || 0, tr: +b.transferPaid || 0, card: +b.cardPaid || 0, copay: +b.copayPaid || 0 },
+        bank: b.bankAccount || defBank,
+        fallback: oldDep > 0 ? ((+b.oldDepositTransfer || 0) > (+b.oldDepositCash || 0) ? "tr" : "cash") : "cash",
+        total: sbR2((+b.cashPaid || 0) + (+b.transferPaid || 0) + (+b.cardPaid || 0) + (+b.copayPaid || 0))
+      });
+    });
+    (s.preRows || []).forEach((r) => {
+      const a = +r.depositAmount || 0;
+      if (r.noDeposit || a <= 0) return;
+      const m = r.depositMethod === "transfer" ? "tr" : r.depositMethod === "cash" ? "cash" : "other";
+      bills.push({
+        kind: "dep", date: d, branch: br, ref: r.poId || r.lineId, time: r.timestamp, cust: r.customerName || "",
+        lines: [{ bc: "DEP", name: "รับมัดจำ " + (r.itemName || "") + (r.poId ? " (" + r.poId + ")" : ""), qty: 1, amt: sbR2(a), grp: "pre", svc: false, dep: true }],
+        parts: { [m]: a }, bank: m === "tr" ? (r.bankAccount || defBank) : "", total: sbR2(a)
+      });
+    });
+  }));
+  // บิลแท็บ WS (นับวันที่ออกบิล เหมือน "ยอดขาย WS" ใน Report)
+  branches.forEach((br) => (sb.ws[br] || []).forEach((inv) => {
+    if (inv.status === "ยกเลิก") return;
+    const d = sbBkkDate(inv.createdAt);
+    if (!d || d < from || d > to) return;
+    const parts = {};
+    let bank = "";
+    (inv.paymentHistory || []).forEach((p) => {
+      const amt = +p.amount || 0;
+      if (amt <= 0) return;
+      const m = (p.method === "transfer" || p.method === "tt") ? "tr" : p.method === "credit" ? "card" : "cash";
+      parts[m] = (parts[m] || 0) + amt;
+      if (m === "tr" && !bank) bank = p.bankAccount || "";
+    });
+    if (parts.tr && !bank) bank = sb.defBank[br] || "";
+    bills.push({
+      kind: "ws", date: d, branch: br, ref: inv.invoiceId, time: inv.createdAt, cust: inv.customerName || "",
+      lines: (inv.items || []).map((it) => ({ bc: String(it.barcode || "").trim(), name: String(it.name || ""), qty: +it.qty || 0, amt: sbR2(it.lineTotal), grp: "ws", svc: sbIsSvc(it) })),
+      parts, bank, fallback: "unpaid", total: sbR2(inv.grandTotal), paid: sbR2(Object.values(parts).reduce((x, y) => x + y, 0))
+    });
+  }));
+  bills.sort((a, b) => (a.date + a.branch + String(a.time)).localeCompare(b.date + b.branch + String(b.time)));
+  return { bills, rep, days };
+}
+function sbBillMethod(bill) {
+  const ks = Object.keys(bill.parts).filter((k) => bill.parts[k] > 0.004);
+  if (!ks.length) return { m: bill.fallback || "cash", mixed: false };
+  ks.sort((a, b) => bill.parts[b] - bill.parts[a]);
+  return { m: ks[0], mixed: ks.length > 1 };
+}
+function sbPayLabel(bill, bm) {
+  let t = SB_PAY[bm.m] || bm.m;
+  if (bm.m === "tr" && bill.bank) t += " · " + bill.bank;
+  if (bm.mixed) t += " (หลายทาง: " + Object.keys(bill.parts).filter((k) => bill.parts[k] > 0.004).map((k) => (SB_PAY[k] || k) + " " + sbMoney(bill.parts[k]).replace(/\.00$/, "")).join(" + ") + ")";
+  if (bill.kind === "ws" && bill.paid < bill.total - 0.004) t += bill.paid > 0 ? " · ค้าง " + sbMoney(bill.total - bill.paid).replace(/\.00$/, "") : "";
+  return t;
+}
+// ส่วนของบิลนี้ที่ Report นับในช่องทาง/บัญชีที่เลือก
+function sbReportShare(bill, st) {
+  if (st.p === "all") return bill.total;
+  if (st.p === "tr" && st.b !== "all" && bill.bank !== st.b) return 0;
+  return +bill.parts[st.p] || 0;
+}
+function sbOpts() {
+  return {
+    mix: document.getElementById("sbOptMix").value, dep: document.getElementById("sbOptDep").value,
+    svc: document.getElementById("sbOptSvc").value, grp: document.getElementById("sbOptGrp").value
+  };
+}
+function sbKeepBill(bill, bm, st, o) {
+  if (st.p === "all") return true;
+  if (bm.mixed && o.mix === "skip") return false;
+  if (bm.m !== st.p) return false;
+  if (st.p === "tr" && st.b !== "all" && bill.bank !== st.b) return false;
+  return true;
+}
+function sbKeepLine(l, st, o) {
+  if (st.c !== "all" && l.grp !== st.c) return false;
+  if (l.dep && o.dep === "B") return false;
+  if (l.svc && o.svc === "off") return false;
+  return true;
+}
+
+// ---------- main compute ----------
+function sbCompute() {
+  const w = sb.weeks[sb.pick];
+  const branches = sbSelBranches();
+  if (!w || !w.from || !w.to || w.from > w.to) return null;
+  const st = sb.st, o = sbOpts();
+  const { bills, rep } = sbCollect(w.from, w.to, branches);
+  const rows = []; // per-bill lines kept
+  const sum = { prod: 0, svc: 0, dep: 0, depMinus: 0, total: 0 };
+  let mixDiff = 0, mixN = 0, dropSvc = 0, dropDep = 0;
+  const billRows = []; // for check excel
+  bills.forEach((bill) => {
+    const bm = sbBillMethod(bill);
+    const kept = sbKeepBill(bill, bm, st, o);
+    const pay = sbPayLabel(bill, bm);
+    const full = bill.lines.filter((l) => st.c === "all" || l.grp === st.c).reduce((x, l) => x + l.amt, 0);
+    let fileC = 0;
+    bill.lines.forEach((l) => {
+      const keepL = kept && sbKeepLine(l, st, o);
+      billRows.push({ bill, l, pay, kept: keepL, bm });
+      if (!kept || (st.c !== "all" && l.grp !== st.c)) return;
+      if (!keepL) { if (l.dep) dropDep += l.amt; else dropSvc += l.amt; return; }
+      fileC += l.amt;
+      rows.push({ date: bill.date, branch: bill.branch, ref: bill.ref, bc: l.bc, name: l.name, qty: l.qty, amt: l.amt, grp: l.grp, pay, svc: l.svc, dep: l.dep });
+      if (l.dep) { if (l.amt < 0) sum.depMinus += l.amt; else sum.dep += l.amt; }
+      else if (l.svc) sum.svc += l.amt; else sum.prod += l.amt;
+    });
+    if (st.c === "all") {
+      const share = sbReportShare(bill, st);
+      const d = sbR2((kept ? full : 0) - share);
+      if (Math.abs(d) > 0.004) { mixDiff += d; mixN++; }
+    }
+  });
+  sum.total = sum.prod + sum.svc + sum.dep + sum.depMinus;
+  // Report ตามช่องทางที่เลือก (ยอดหน้าร้าน + มัดจำ จาก getDailySummary; WS = ยอดบิลที่ออก/ยอดที่จ่ายของบิล)
+  let repTotal = null, wsPart = 0;
+  if (st.c === "all") {
+    bills.filter((b) => b.kind === "ws").forEach((b) => { wsPart += sbReportShare(b, st); });
+    if (st.p === "all") repTotal = rep.cash + rep.tr + rep.card + rep.copay + rep.other + rep.ws;
+    else if (st.p === "tr") repTotal = (st.b === "all" ? rep.tr : (rep.byBank[st.b] || 0)) + wsPart;
+    else repTotal = (rep[st.p] || 0) + wsPart;
+  }
+  // รวมบรรทัด
+  const out = [];
+  if (o.grp === "bill") rows.forEach((r) => out.push(Object.assign({}, r, { unit: r.qty ? sbR2(r.amt / r.qty) : r.amt })));
+  else {
+    const map = new Map();
+    rows.forEach((r) => {
+      const unit = r.qty ? sbR2(r.amt / r.qty) : r.amt;
+      const key = [o.grp === "day" ? r.date : "", r.branch, r.bc, r.name, unit, r.grp].join("|");
+      let g = map.get(key);
+      if (!g) { g = { date: o.grp === "day" ? r.date : "", branch: r.branch, bc: r.bc, name: r.name, unit, qty: 0, amt: 0, grp: r.grp, pays: new Set(), refs: new Set(), svc: r.svc, dep: r.dep }; map.set(key, g); }
+      g.qty += r.qty; g.amt = sbR2(g.amt + r.amt); g.pays.add(r.pay); g.refs.add(r.ref);
+    });
+    map.forEach((g) => out.push(Object.assign(g, { pay: g.pays.size > 1 ? "หลายทาง (" + g.pays.size + ")" : Array.from(g.pays)[0] || "", ref: Array.from(g.refs).join(", ") })));
+    const rank = (r) => (r.dep ? 2 : r.svc ? 1 : 0);
+    out.sort((a, b) => (a.date + a.branch).localeCompare(b.date + b.branch) || rank(a) - rank(b) || a.bc.localeCompare(b.bc) || a.name.localeCompare(b.name));
+  }
+  return { w, st: Object.assign({}, st), o, rows: out, sum, rep, repTotal, mixDiff: sbR2(mixDiff), mixN, dropSvc: sbR2(dropSvc), dropDep: sbR2(dropDep), billRows, branches, wsPart };
+}
+
+function sbSelLabel(v) {
+  const pay = v.st.p === "all" ? "ทุกช่องทาง" : SB_PAY[v.st.p] + (v.st.p === "tr" && v.st.b !== "all" ? " · " + v.st.b : "");
+  const grp = { all: "ทุกกลุ่ม", n: "ลูกค้าทั่วไป", ws: "พ่อค้าส่ง WS", pre: "ใบจอง" }[v.st.c];
+  return `Week ${sb.pick + 1} (${sbFmtD(v.w.from)} – ${sbFmtD(v.w.to)}) · ${pay} · ${grp} · ${v.branches.join("+")}`;
+}
+
+// ---------- render ----------
+function sbRender() {
+  document.getElementById("sbBank").classList.toggle("hidden", sb.st.p !== "tr");
+  sbRenderBankPills();
+  const v = sbCompute();
+  sb.view = v;
+  const tb = document.getElementById("sbTb");
+  const recon = document.getElementById("sbRecon");
+  const note = document.getElementById("sbReconNote");
+  if (!v) { tb.innerHTML = '<tr><td colspan="9" class="p-3 text-gray-400">วันที่ของสัปดาห์ไม่ถูกต้อง</td></tr>'; recon.innerHTML = ""; note.innerHTML = ""; document.getElementById("sbSel").textContent = ""; return; }
+  document.getElementById("sbSel").textContent = "· " + sbSelLabel(v);
+  const loaded = sbRangeStat(sbDays(v.w.from, v.w.to), v.branches);
+  if (!loaded.loaded) {
+    tb.innerHTML = '<tr><td colspan="9" class="p-3 text-gray-400">ยังไม่ได้โหลดข้อมูลสัปดาห์นี้ — กด ⬇ โหลดข้อมูลสัปดาห์ที่เลือก</td></tr>';
+    recon.innerHTML = ""; note.innerHTML = ""; return;
+  }
+  const grpTag = (g) => g === "ws" ? '<span class="px-1.5 rounded-full text-[11px] font-bold bg-violet-100 text-violet-800">พ่อค้าส่ง</span>'
+    : g === "pre" ? '<span class="px-1.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">ใบจอง</span>'
+    : '<span class="px-1.5 rounded-full text-[11px] font-bold bg-gray-100 text-gray-700">ทั่วไป</span>';
+  const LIM = 600;
+  tb.innerHTML = v.rows.slice(0, LIM).map((r) => `<tr class="border-t border-gray-100 ${r.dep ? "bg-amber-50/60" : r.svc ? "bg-sky-50/60" : ""}">
+      <td class="p-1.5 whitespace-nowrap">${r.date ? sbFmtD(r.date) : sbFmtD(v.w.from) + "–" + sbFmtD(v.w.to)}</td>
+      <td class="p-1.5">${escapeHtml(r.branch)}</td>
+      <td class="p-1.5 whitespace-nowrap">${r.bc ? (r.dep ? escapeHtml(r.bc) : bcCopyBtn_(r.bc, "sm")) : '<span class="text-red-600">ไม่มีบาร์โค้ด</span>'}</td>
+      <td class="p-1.5">${escapeHtml(r.name)}</td>
+      <td class="p-1.5 text-right tabular-nums">${r.qty}</td>
+      <td class="p-1.5 text-right tabular-nums ${r.unit < 0 ? "text-red-600" : ""}">${sbMoney(r.unit)}</td>
+      <td class="p-1.5 text-right tabular-nums ${r.amt < 0 ? "text-red-600" : ""}">${sbMoney(r.amt)}</td>
+      <td class="p-1.5">${grpTag(r.grp)}</td>
+      <td class="p-1.5 text-xs text-gray-600">${escapeHtml(r.pay)}</td></tr>`).join("")
+    + (v.rows.length > LIM ? `<tr><td colspan="9" class="p-2 text-xs text-gray-500">… อีก ${v.rows.length - LIM} บรรทัด (อยู่ในไฟล์ครบ)</td></tr>` : "")
+    || '<tr><td colspan="9" class="p-3 text-gray-400">ไม่มีรายการในตัวเลือกนี้</td></tr>';
+
+  const k = (l, val, cls) => `<div class="rounded-lg border px-2.5 py-2 ${cls || "border-gray-200"}"><div class="text-[11px] text-gray-500">${l}</div><div class="font-bold tabular-nums">${val}</div></div>`;
+  const s = v.sum;
+  let html = k("สินค้า (ตัดสต็อก)", sbMoney(s.prod)) + k("ค่าส่ง/บริการ", sbMoney(s.svc)) + k("รับมัดจำ", sbMoney(s.dep)) + k("หักมัดจำเดิม", sbMoney(s.depMinus))
+    + k("รวมในไฟล์", sbMoney(s.total), "border-emerald-300 bg-emerald-50");
+  const notes = [];
+  if (v.repTotal != null) {
+    const expect = sbR2(v.repTotal + v.mixDiff - v.dropSvc - v.dropDep);
+    const residual = sbR2(s.total - expect);
+    const same = Math.abs(sbR2(s.total - v.repTotal)) < 0.01;
+    html += k("ตาม Report", sbMoney(v.repTotal) + (same ? " ✓" : ""), same ? "border-emerald-300 bg-emerald-50" : "border-amber-300 bg-amber-50");
+    if (!same) {
+      if (Math.abs(v.mixDiff) > 0.004) notes.push(`ต่าง ${v.mixDiff > 0 ? "+" : ""}${sbMoney(v.mixDiff)} จากบิลจ่ายหลายทาง / WS ค้างชำระ ${v.mixN} บิล (${v.o.mix === "skip" ? "ตั้งค่า: แยกไว้ทำเอง" : "ใส่ทั้งบิลกับช่องทางที่จ่ายมากสุด"}) — ดูรายบิลใน 📊 Excel ตรวจ`);
+      if (Math.abs(v.dropSvc) > 0.004) notes.push(`ไม่ใส่ค่าส่ง/บริการ ${sbMoney(v.dropSvc)}`);
+      if (Math.abs(v.dropDep) > 0.004) notes.push(`ไม่ใส่มัดจำ/หักมัดจำ (สุทธิ ${sbMoney(v.dropDep)})`);
+      if (Math.abs(residual) > 0.01) notes.push(`<span class="text-red-600 font-semibold">ส่วนต่างที่อธิบายไม่ได้ ${sbMoney(residual)} — ตรวจบิลที่ยอดสินค้าไม่ตรงยอดเงินในหน้า Report</span>`);
+    }
+    if (v.st.p !== "all" && v.wsPart) notes.push(`รวม WS (ยอดที่บิล WS ในสัปดาห์นี้จ่ายด้วยช่องทางนี้) ${sbMoney(v.wsPart)}`);
+  } else {
+    notes.push("Report ไม่มียอดแยกตามกลุ่มลูกค้า — เทียบยอดได้ตอนเลือกกลุ่ม \"ทั้งหมด\"");
+  }
+  if (v.rep.missing) notes.push(`<span class="text-amber-700">ยังโหลดไม่ครบ ${v.rep.missing} วัน×สาขา — กดโหลดอีกครั้ง</span>`);
+  if (v.rep.crossBad.length) notes.push(`<span class="text-amber-700">Report แจ้งยอดบิลไม่ตรงยอดชำระ: ${escapeHtml(v.rep.crossBad.join(", "))}</span>`);
+  Object.keys(sb.wsErr).filter((b) => v.branches.indexOf(b) !== -1).forEach((b) => notes.push(`<span class="text-red-600">โหลดบิล WS สาขา ${escapeHtml(b)} ไม่ได้: ${escapeHtml(sb.wsErr[b])}</span>`));
+  const noBc = v.rows.filter((r) => !r.bc).length;
+  if (noBc) notes.push(`<span class="text-red-600">มี ${noBc} บรรทัดไม่มีบาร์โค้ด — ต้องใส่เองใน Sabuy Soft</span>`);
+  recon.innerHTML = html;
+  note.innerHTML = notes.map((n) => "• " + n).join("<br>");
+}
+function sbRenderBankPills() {
+  const box = document.getElementById("sbBank");
+  const w = sb.weeks[sb.pick];
+  const labels = new Set();
+  Object.keys(sb.defBank).forEach((b) => sb.defBank[b] && labels.add(sb.defBank[b]));
+  if (w) sbSelBranches().forEach((br) => sbDays(w.from, w.to).forEach((d) => { const s = sb.cache[br + "|" + d]; if (s) Object.keys(s.transferByBank || {}).forEach((k) => labels.add(k)); }));
+  if (sb.st.b !== "all" && !labels.has(sb.st.b)) labels.add(sb.st.b);
+  const list = ["all"].concat(Array.from(labels).sort());
+  box.innerHTML = '<span class="text-gray-500 text-xs w-20">บัญชีโอน</span>' + list.map((b) => `<button type="button" class="sb-pill ${sb.st.b === b ? "on" : ""}" data-v="${escapeHtml(b)}">${b === "all" ? "ทุกบัญชี" : escapeHtml(b)}</button>`).join("")
+    + (labels.size ? "" : '<span class="text-xs text-gray-400">โหลดข้อมูลก่อน จะเห็นรายชื่อบัญชี</span>');
+  box.querySelectorAll(".sb-pill").forEach((el) => el.onclick = () => { sb.st.b = el.getAttribute("data-v"); sbRender(); });
+}
+
+// ---------- export ----------
+function sbFileBase(v) {
+  const pay = v.st.p === "all" ? "ทั้งหมด" : SB_PAY[v.st.p] + (v.st.p === "tr" && v.st.b !== "all" ? "-" + v.st.b.replace(/[^\wก-๙]+/g, "") : "");
+  const grp = { all: "", n: "_ทั่วไป", ws: "_WS", pre: "_ใบจอง" }[v.st.c];
+  return `Sabuy_Mewtoy_W${sb.pick + 1}_${sbFmtD(v.w.from).replace(/ /g, "")}-${sbFmtD(v.w.to).replace(/ /g, "")}_${pay}${grp}_${SB_VER}`;
+}
+function sbMainAoa(v) {
+  const head = ["วันที่", "สาขา", "บาร์โค้ด", "รายการ", "จำนวน", "ราคา/หน่วย", "ยอดเงิน", "กลุ่ม", "รับเงิน", "อ้างอิงบิล"];
+  const aoa = [head];
+  v.rows.forEach((r) => aoa.push([r.date ? sbFmtD(r.date) : sbFmtD(v.w.from) + " - " + sbFmtD(v.w.to), r.branch, r.bc, r.name, r.qty, r.unit, r.amt, SB_GRP[r.grp] || r.grp, r.pay, r.ref || ""]));
+  return aoa;
+}
+function sbNeedView() {
+  const v = sb.view;
+  if (!v || !v.rows.length) { showToast("ยังไม่มีรายการให้ส่งออก — โหลดข้อมูลก่อน", "error"); return null; }
+  if (typeof XLSX === "undefined") { showToast("โหลดตัวสร้างไฟล์ Excel ไม่สำเร็จ ลองรีเฟรชหน้า", "error"); return null; }
+  return v;
+}
+function sbDownloadXlsx() {
+  const v = sbNeedView(); if (!v) return;
+  const aoa = sbMainAoa(v);
+  const n = aoa.length;
+  aoa.push([]);
+  aoa.push(["", "", "", "รวม", { f: `SUM(E2:E${n})` }, "", { f: `SUM(G2:G${n})` }]);
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws["!cols"] = [{ wch: 11 }, { wch: 8 }, { wch: 16 }, { wch: 46 }, { wch: 7 }, { wch: 11 }, { wch: 12 }, { wch: 9 }, { wch: 30 }, { wch: 24 }];
+  for (let r = 2; r <= n + 2; r++) ["F", "G"].forEach((c) => { const cell = ws[c + r]; if (cell) cell.z = "#,##0.00"; });
+  const s = v.sum;
+  const info = [
+    ["ส่งออกยอดขาย → Sabuy Soft", SB_VER],
+    ["ช่วง", sbSelLabel(v)],
+    ["ส่งออกเมื่อ", new Date().toLocaleString("th-TH"), "โดย", currentStaff ? currentStaff.name || "" : ""],
+    ["ตั้งค่า", { major: "จ่ายหลายทาง: ใส่ทั้งบิลกับช่องทางที่จ่ายมากสุด", skip: "จ่ายหลายทาง: แยกไว้ทำเอง" }[v.o.mix], v.o.dep === "A" ? "มัดจำ: ใส่วันที่รับเงิน หักตอนรับของ" : "มัดจำ: ไม่ใส่", v.o.svc === "on" ? "ค่าส่ง/บริการ: ใส่" : "ค่าส่ง/บริการ: ไม่ใส่"],
+    [],
+    ["สินค้า (ตัดสต็อก)", s.prod], ["ค่าส่ง/บริการ", s.svc], ["รับมัดจำ", s.dep], ["หักมัดจำเดิม", s.depMinus], ["รวมในไฟล์", s.total],
+    ["ตาม Report", v.repTotal == null ? "ไม่มียอดแยกกลุ่ม" : v.repTotal],
+    ["ส่วนต่าง (บิลหลายทาง/WS ค้าง)", v.mixDiff]
+  ];
+  const wsInfo = XLSX.utils.aoa_to_sheet(info);
+  wsInfo["!cols"] = [{ wch: 28 }, { wch: 60 }, { wch: 30 }, { wch: 24 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Sabuy");
+  XLSX.utils.book_append_sheet(wb, wsInfo, "สรุป");
+  XLSX.writeFile(wb, sbFileBase(v) + ".xlsx");
+  showToast("ดาวน์โหลดไฟล์แล้ว", "success");
+}
+function sbDownloadCsv() {
+  const v = sbNeedView(); if (!v) return;
+  const esc = (x) => { const t = String(x == null ? "" : x); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const csv = "﻿" + sbMainAoa(v).map((r) => r.map(esc).join(",")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = sbFileBase(v) + ".csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function sbDownloadCheck() {
+  const v = sbNeedView(); if (!v) return;
+  const aoa = [["วันที่", "เวลา", "สาขา", "ประเภท", "เลขบิล/ใบจอง", "ลูกค้า", "บาร์โค้ด", "รายการ", "จำนวน", "ยอดเงิน", "กลุ่ม", "รับเงิน (ใช้ในไฟล์)", "เงินสด", "โอน", "บัญชีโอน", "บัตร", "คนละครึ่ง", "อยู่ในไฟล์"]];
+  const seen = new Set();
+  v.billRows.forEach(({ bill, l, pay, kept }) => {
+    const first = !seen.has(bill);
+    seen.add(bill);
+    const t = new Date(bill.time);
+    aoa.push([sbFmtD(bill.date), isNaN(t) ? "" : t.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" }), bill.branch,
+      { pos: "บิลขาย", dep: "มัดจำ", ws: "บิล WS" }[bill.kind], bill.ref, bill.cust, l.bc, l.name, l.qty, l.amt, SB_GRP[l.grp], pay,
+      first ? (+bill.parts.cash || 0) : "", first ? (+bill.parts.tr || 0) : "", first && bill.parts.tr ? bill.bank : "", first ? (+bill.parts.card || 0) : "", first ? (+bill.parts.copay || 0) : "",
+      kept ? "ใช่" : "ไม่"]);
+  });
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws["!cols"] = [{ wch: 11 }, { wch: 7 }, { wch: 8 }, { wch: 8 }, { wch: 24 }, { wch: 18 }, { wch: 16 }, { wch: 40 }, { wch: 6 }, { wch: 11 }, { wch: 9 }, { wch: 32 }, { wch: 10 }, { wch: 10 }, { wch: 22 }, { wch: 10 }, { wch: 10 }, { wch: 8 }];
+  ws["!autofilter"] = { ref: "A1:R" + aoa.length };
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "รายบิล");
+  XLSX.writeFile(wb, sbFileBase(v).replace("Sabuy_", "ตรวจรายบิล_") + ".xlsx");
+}
+
+// ---------- open / setup ----------
+function openSabuyModal_() {
+  if (!currentStaff) return;
+  const mon = document.getElementById("sbMonth");
+  if (!mon.value) {
+    const rd = document.getElementById("reportDateInput");
+    mon.value = (rd && rd.value ? rd.value : sbTodayIso()).slice(0, 7);
+    sbLoadWeeksFor(mon.value);
+  }
+  const o = sbLsGet("sabuyOpts") || {};
+  ["Mix", "Dep", "Svc", "Grp"].forEach((k) => { const el = document.getElementById("sbOpt" + k); if (o[k] && Array.from(el.options).some((x) => x.value === o[k])) el.value = o[k]; });
+  sbRenderBranches();
+  sbRenderWeeks();
+  sbRender();
+  document.getElementById("sabuyModal").classList.remove("hidden");
+}
+function closeSabuyModal_() { sbLogout_(); }
+function setupSabuyExport_() {
+  // หน้าแยก: ไม่มีปุ่มเปิด — เปิดหลังล็อกอิน (sbLogin_)
+  document.getElementById("sbClose").addEventListener("click", closeSabuyModal_);
+  
+  document.getElementById("sbMonth").addEventListener("change", (e) => { if (!e.target.value) return; sbLoadWeeksFor(e.target.value); sbRenderWeeks(); sbRender(); });
+  document.getElementById("sbResetWk").addEventListener("click", () => { const ym = document.getElementById("sbMonth").value; sb.weeks = sbDefaultWeeks(ym); sbLsSet("sabuyWeeks:" + ym, null); sbLoadWeeksFor(ym); sbRenderWeeks(); sbRender(); });
+  document.getElementById("sbAddWk").addEventListener("click", () => {
+    const l = sb.weeks[sb.weeks.length - 1];
+    sb.weeks.push({ from: l && l.to ? sbIso(new Date(sbPd(l.to).getTime() + 864e5)) : "", to: "" });
+    sbSaveWeeks(); sbRenderWeeks();
+  });
+  const body = document.getElementById("sbWkBody");
+  body.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.classList.contains("sb-wkd")) { sb.weeks[+t.dataset.i][t.dataset.k] = t.value; sbSaveWeeks(); sbRenderWeeks(); sbRender(); }
+    else if (t.classList.contains("sb-wkp")) { sb.pick = +t.dataset.i; sbRenderWeeks(); sbRender(); }
+  });
+  body.addEventListener("click", (e) => {
+    const t = e.target.closest(".sb-wkdel");
+    if (!t) return;
+    sb.weeks.splice(+t.dataset.i, 1);
+    sb.pick = Math.max(0, Math.min(sb.pick, sb.weeks.length - 1));
+    sbSaveWeeks(); sbRenderWeeks(); sbRender();
+  });
+  document.getElementById("sbLoad").addEventListener("click", () => {
+    const w = sb.weeks[sb.pick];
+    if (!w || !w.from || !w.to || w.from > w.to) { showToast("วันที่ของสัปดาห์ไม่ถูกต้อง", "error"); return; }
+    sbLoadRange(sbDays(w.from, w.to), sbSelBranches(), "Week " + (sb.pick + 1));
+  });
+  document.getElementById("sbLoadMonth").addEventListener("click", () => {
+    const ym = document.getElementById("sbMonth").value;
+    const [y, m] = ym.split("-").map(Number);
+    const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const days = [];
+    for (let d = 1; d <= last; d++) days.push(`${ym}-${String(d).padStart(2, "0")}`);
+    sbLoadRange(days, sbSelBranches(), "ทั้งเดือน");
+  });
+  const pills = (id, key) => document.getElementById(id).addEventListener("click", (e) => {
+    const b = e.target.closest(".sb-pill");
+    if (!b) return;
+    document.querySelectorAll("#" + id + " .sb-pill").forEach((x) => x.classList.toggle("on", x === b));
+    sb.st[key] = b.getAttribute("data-v");
+    if (key === "p") sb.st.b = "all";
+    sbRender();
+  });
+  pills("sbPay", "p"); pills("sbGrp", "c");
+  ["Mix", "Dep", "Svc", "Grp"].forEach((k) => document.getElementById("sbOpt" + k).addEventListener("change", () => {
+    sbLsSet("sabuyOpts", { Mix: sbOpts().mix, Dep: sbOpts().dep, Svc: sbOpts().svc, Grp: sbOpts().grp }); sbRender();
+  }));
+  document.getElementById("sbDlXlsx").addEventListener("click", sbDownloadXlsx);
+  document.getElementById("sbDlCsv").addEventListener("click", sbDownloadCsv);
+  document.getElementById("sbDlCheck").addEventListener("click", sbDownloadCheck);
+}
+
+/* ---------- ล็อกอิน / ออกจากระบบ (หน้าแยก) ---------- */
+let sbFails_ = 0, sbLockUntil_ = 0, sbIdleT_ = null;
+function sbShowErr_(m) { const e = document.getElementById("loginErr"); e.textContent = m; e.classList.toggle("hidden", !m); }
+async function sbLogin_(ev) {
+  ev.preventDefault();
+  if (Date.now() < sbLockUntil_) { sbShowErr_("ใส่ PIN ผิดหลายครั้ง รอ " + Math.ceil((sbLockUntil_ - Date.now()) / 1000) + " วินาที"); return; }
+  const pin = document.getElementById("pinInput").value.trim();
+  const saved = lsRead_(BRANCH_CODE_STORAGE_KEY).trim();
+  const branch = saved || document.getElementById("branchSelect").value;
+  if (!pin) { sbShowErr_("กรุณาใส่ PIN"); return; }
+  const btn = document.getElementById("loginBtn");
+  btn.disabled = true; btn.textContent = "กำลังตรวจ…"; sbShowErr_("");
+  try {
+    const r = await fetch(getAppsScriptUrl(), { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "login", pin: pin, branch: branch }) });
+    const j = await r.json();
+    if (j && j.status === "success") {
+      sbFails_ = 0;
+      loginBranch = branch;
+      currentStaff = { name: j.name, role: j.role, pin: pin, homeBranch: j.homeBranch, permissions: j.permissions, viewBranches: j.viewBranches };
+      document.getElementById("pinInput").value = "";
+      document.getElementById("loginCard").classList.add("hidden");
+      document.getElementById("sbWho").textContent = "เข้าใช้งานโดย " + (j.name || "") + " · สาขา " + branch;
+      openSabuyModal_();
+      sbTouch_();
+    } else {
+      const msg = (j && j.message) || "PIN ไม่ถูกต้อง";
+      if (msg.indexOf("ล็อกอินได้เฉพาะสาขา") === -1 && ++sbFails_ >= 3) { sbLockUntil_ = Date.now() + 60000; sbFails_ = 0; }
+      sbShowErr_(msg);
+    }
+  } catch (e) {
+    sbShowErr_("เชื่อมต่อไม่สำเร็จ: " + e.message);
+  } finally { btn.disabled = false; btn.textContent = "เข้าใช้งาน"; }
+}
+function sbLogout_() {
+  currentStaff = null; loginBranch = "";
+  sb.cache = {}; sb.ws = {}; sb.wsErr = {}; sb.view = null;
+  document.getElementById("sabuyModal").classList.add("hidden");
+  document.getElementById("loginCard").classList.remove("hidden");
+  document.getElementById("sbStatus").textContent = "";
+  document.getElementById("pinInput").focus();
+}
+function sbTouch_() {
+  clearTimeout(sbIdleT_);
+  if (currentStaff) sbIdleT_ = setTimeout(() => { sbLogout_(); sbShowErr_("ออกจากระบบอัตโนมัติ (ไม่ได้ใช้งาน 30 นาที)"); }, 30 * 60 * 1000);
+}
+document.addEventListener("DOMContentLoaded", () => {
+  const saved = lsRead_(BRANCH_CODE_STORAGE_KEY).trim();
+  document.getElementById("branchSelect").innerHTML = BRANCH_LIST.map((b) => `<option value="${b}">${b}</option>`).join("");
+  document.getElementById("branchWrap").classList.toggle("hidden", !!saved);
+  document.getElementById("loginForm").addEventListener("submit", sbLogin_);
+  ["click", "keydown"].forEach((t) => document.addEventListener(t, sbTouch_, true));
+  setupBarcodeCopy_();
+  setupSabuyExport_();
+  document.getElementById("pinInput").focus();
+});
+</script>
+</body>
+</html>
