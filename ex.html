@@ -85,14 +85,17 @@ a{color:var(--blue)}
 @media (prefers-reduced-motion:reduce){.busy{animation:none}}
 </style></head><body><div class="wrap" id="app"></div>
 <script>
-/* EX Desk · ex-html-2026-11-23-a · ใช้คู่กับ ex_backend.gs ex-2026-11-23-a + parcel.gs parcel-2026-11-15-a
+/* EX Desk · ex-html-2026-11-30-a · ใช้คู่กับ ex_backend.gs ex-2026-11-23-a + parcel.gs parcel-2026-11-30-a
+   (30 Nov 26) แท็บ 📦 พัสดุ: ประเภท 🌐 เว็บ (บิล POS รอจัดส่งไม่มีรหัสลูกค้า เช่น WEB#3818 LnwShop) — ตัวกรอง · ป้าย · แก้เลขพัสดุ/ค่าส่ง/ยกเลิก
+     (เปลี่ยนเป็นบิลเว็บได้จากบอทเท่านั้น · เปลี่ยนเว็บ → ประเภทอื่น = บิลเว็บกลับไปรอจัดส่ง)
+   ก่อนหน้า ex-html-2026-11-23-a
    (23 Nov 26) ใบสำคัญจ่ายแยกเลขตามหมวด (ค่าขนส่ง / ค่าใช้จ่ายอื่นๆ / สินค้า) · หน้าหลักฐานแนบ (รูป/PDF จากบอท 6 ช่อง/หน้า
    ใบเสร็จ SPX ตัดเงื่อนไข+QR ท้ายใบ · ขึ้นหน้าใหม่เมื่อเปลี่ยนหมวด) · กด "จ่ายแล้ว" → สร้าง PDF ชุดเต็มอัปเข้า Drive บัญชีอัตโนมัติ
    (รอบเบิก + ใบค่าแรง WG) · ปุ่ม 📤 อัปซ้ำ · เลือกชื่อไฟล์วันที่ขึ้นต้น/ท้าย
    ก่อนหน้า ex-html-2026-11-15-a
    (15 Nov 26) + แท็บ 📦 พัสดุ (เห็นเฉพาะชื่อใน PARCEL_EDITORS) · ลิงก์ ex.html?parcel=<เลขใบเสร็จ/เลขพัสดุ> จากปุ่ม ✏️ ในบอท
    ก่อนหน้า ex-html-2026-11-09-b (+ แท็บค่าแรง) */
-const VERSION='ex-html-2026-11-23-a';
+const VERSION='ex-html-2026-11-30-a';
 const API_URL_DEFAULT='https://script.google.com/macros/s/AKfycbzwApo1tdngeEydvZKc9XMQ34RxcR5xJhdkD9NyZBBTaDD4tUElgkO_tATR2OPJEc7fNQ/exec';   // URL /exec ของ EX (Apps Script) · เปลี่ยนได้ที่ ⚙️
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},del:k=>{try{sessionStorage.removeItem(k)}catch(e){}}};
@@ -680,7 +683,7 @@ function uploadWG(id){return uploadDocs([{kind:'wg',ref:id,label:id+' ค่า�
 let PD=null,pdLoading=false,pf={q:'',type:'',flag:false,cx:false},pfrom='',pto='';
 const PQ=(()=>{try{return new URLSearchParams(location.search).get('parcel')||''}catch(e){return ''}})();
 if(PQ){tab='parcel';pf.q=PQ}
-const pTypeTag=r=>r.type==='ร้านเครือ'?`<span class="pill p-goods">🤝 ${esc(r.grp)}</span> `:r.type==='บริษัท'?`<span class="pill p-rb">🏢 งานบริษัท</span> `:'';
+const pTypeTag=r=>r.type==='เว็บ'?`<span class="pill p-goods">🌐 ${esc(r.grp)}</span> `:r.type==='ร้านเครือ'?`<span class="pill p-goods">🤝 ${esc(r.grp)}</span> `:r.type==='บริษัท'?`<span class="pill p-rb">🏢 งานบริษัท</span> `:'';
 const chl=(c,n)=>c&&n?c+(/:$/.test(c)?' ':' · ')+n:(c||n||'');
 const pNeed=r=>r.st!=='ยกเลิก'&&((!r.code&&!r.type)||r.posErr);
 async function loadParcels(){
@@ -697,9 +700,9 @@ function vParcel(){
   const L=PD.rows.filter(r=>(pf.cx||r.st!=='ยกเลิก')&&(!pf.type||(pf.type==='ลูกค้า'?(r.type==='ลูกค้า'||(!r.type&&r.code)):r.type===pf.type))&&(!pf.flag||pNeed(r))
     &&(!q||[r.code,r.cname,r.trk,r.rcpt,r.rno,r.chn,r.grp,r.exp,r.id,r.pos].join(' ').toLowerCase().includes(q)));
   const nNeed=PD.rows.filter(pNeed).length;
-  const pills=[['','ทั้งหมด'],['ลูกค้า','ลูกค้า'],['ร้านเครือ','🤝 ร้านเครือ'],['บริษัท','🏢 งานบริษัท']].map(([k,l])=>`<button class="sm ${pf.type===k?'pri':''}" data-pc-type="${k}">${l}</button>`).join('');
+  const pills=[['','ทั้งหมด'],['ลูกค้า','ลูกค้า'],['ร้านเครือ','🤝 ร้านเครือ'],['บริษัท','🏢 งานบริษัท'],['เว็บ','🌐 เว็บ']].map(([k,l])=>`<button class="sm ${pf.type===k?'pri':''}" data-pc-type="${k}">${l}</button>`).join('');
   const rows=L.map(r=>{
-    const who=r.code?`<b>${esc(r.code)} ${esc(r.cname)}</b>`:r.type==='ร้านเครือ'?`<b>${esc(r.rcpt)}</b>`:r.type==='บริษัท'?`<b>${esc(r.rcpt)}</b> · ${esc(r.grp)}`:`<b style="color:var(--warn)">⚠️ ยังไม่ระบุ</b>`;
+    const who=r.code?`<b>${esc(r.code)} ${esc(r.cname)}</b>`:r.type==='เว็บ'?`<b>${esc(r.cname||r.rcpt)}</b>`:r.type==='ร้านเครือ'?`<b>${esc(r.rcpt)}</b>`:r.type==='บริษัท'?`<b>${esc(r.rcpt)}</b> · ${esc(r.grp)}`:`<b style="color:var(--warn)">⚠️ ยังไม่ระบุ</b>`;
     const cl=chl(r.ch,r.chn);
     const pos=r.posErr?`<span style="color:var(--red)">${esc(r.posTx.join(', '))} ❌</span> <button class="sm" data-pc-retry="${r.id}">ลองส่งเข้า POS อีกครั้ง</button>`
       :r.posTx.length?`<span style="color:${r.posOk?'var(--acc)':'var(--mute)'}">${esc(r.posTx.join(', '))}${r.posOk?' ✅':/↩️/.test(r.pos)?' ↩️':' (ยังไม่ส่งเข้า POS)'}</span>`:'<span style="color:var(--mute)">—</span>';
@@ -744,7 +747,7 @@ async function parcelEditor(id){
     if(E.trk!==r.trk)c.trk=E.trk;if(Number(E.fee)!==r.fee)c.fee=Number(E.fee);return c};
   const draw=()=>{
     const bills=[...new Set([...(r.code===E.code?r.posTx:[]),...E.wait.map(w=>w.tx)])];
-    const typeSeg=[['ลูกค้า','ลูกค้า POS'],['ร้านเครือ','🤝 ร้านเครือ'],['บริษัท','🏢 งานบริษัท'],['','ไม่ระบุ']].map(([k,l])=>`<button data-et="${k}" class="${E.type===k?'on':''}">${l}</button>`).join('');
+    const typeSeg=[...(r.type==='เว็บ'?[['เว็บ','🌐 บิลเว็บ']]:[]),['ลูกค้า','ลูกค้า POS'],['ร้านเครือ','🤝 ร้านเครือ'],['บริษัท','🏢 งานบริษัท'],['','ไม่ระบุ']].map(([k,l])=>`<button data-et="${k}" class="${E.type===k?'on':''}">${l}</button>`).join('');
     const topics=PD.topics||[];const isOther=E.type==='บริษัท'&&E.grp&&!topics.includes(E.grp);
     el.innerHTML=`<div class="in">
      <div style="display:flex;justify-content:space-between;gap:8px"><b>แก้กล่อง ${esc(r.id)}</b><button class="sm" id="pe-x" aria-label="ปิด">✕</button></div>
@@ -754,6 +757,7 @@ async function parcelEditor(id){
         <div style="display:flex;gap:6px"><input id="pe-q" placeholder="ค้นรหัส / ชื่อ / ชื่อ FB / เบอร์" value="${esc(E.q)}" style="flex:1"><button class="sm" id="pe-find">🔎 ค้นหา</button></div>
         ${E.res.map(c=>`<div class="cand"><input type="radio" name="pe-c" value="${esc(c.code)}" ${c.code===E.code?'checked':''} aria-label="${esc(c.code)}"><div><b>${esc(c.code)} ${esc(c.name)}</b><small>${esc(chl(c.ch,c.nameCh))}${c.tel?' · '+esc(c.tel):''}</small></div><small>${c.wait.length?'บิลรอส่ง '+c.wait.length:'ไม่มีบิลรอส่ง'}</small></div>`).join('')}</div>
        <div class="f"><label>บิล POS ของกล่องนี้ (ติ๊ก = ส่งแล้ว + เลขพัสดุนี้)</label>${bills.length?bills.map(t=>{const w=E.wait.find(x=>x.tx===t);return `<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" data-eb="${esc(t)}" ${E.pick.has(t)?'checked':''}>${esc(t)}${w?` <small style="color:var(--mute)">${fd(w.d)} · รอ ${w.days} วัน</small>`:r.posOk&&r.posTx.includes(t)?' <small style="color:var(--acc)">ส่งแล้ว</small>':''}</label>`}).join(''):'<small style="color:var(--mute)">ไม่มีบิลรอจัดส่ง</small>'}</div>`:''}
+     ${E.type==='เว็บ'?`<div class="f"><label>บิลเว็บ (ผูกจากบอท)</label><div style="font-size:13px">🌐 <b>${esc(r.grp)}</b> ${esc(r.cname||r.rcpt)} · ${esc(r.posTx.join(', ')||'-')}</div><small style="color:var(--mute)">แก้ได้แค่เลขพัสดุ/ค่าส่ง · เปลี่ยนเป็นประเภทอื่น = บิลนี้กลับไปรอจัดส่ง</small></div>`:''}
      ${E.type==='ร้านเครือ'?`<div class="three"><div class="f"><label for="pe-grp">ร้าน</label><select id="pe-grp"><option value="">— เลือก —</option>${(PD.partners||[]).map(p=>`<option ${p===E.grp?'selected':''}>${esc(p)}</option>`).join('')}</select></div>
         <div class="f"><label for="pe-ch">ช่องทาง</label><select id="pe-ch"><option value="">ไม่ระบุ</option>${(PD.chList||[]).map(c=>`<option ${c===E.ch?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
         <div class="f"><label for="pe-chn">ชื่อในช่องทาง</label><input id="pe-chn" value="${esc(E.chn)}"></div></div>`:''}
