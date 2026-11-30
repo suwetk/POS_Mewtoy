@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>เปิดบิล Shopee รายสัปดาห์ — Mewtoy</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!--
+===== VERSION HISTORY =====
+ * v2026.11.30-b (30 Nov 26) เพิ่มคอลัมน์ยอดโอน + ค่าธรรมเนียม/ค่าส่ง ต่อสัปดาห์ในตารางตั้งสัปดาห์
+ * v2026.11.30-a (30 Nov 26) เวอร์ชันแรก (mockup ใช้งานได้)
+ *   - ลากไฟล์ Income (รายงานรายรับ) + Order.completed (หลายไฟล์ได้) → แบ่งสัปดาห์ จันทร์–อาทิตย์ แก้วันเริ่ม/จบเองได้
+ *   - สินค้าเดียวกันแต่ราคาต่อชิ้นต่างกัน = แยกบรรทัด (ไม่เฉลี่ย)
+ *   - ยอดเปิดบิลต่อออเดอร์ = ราคาปกติ − ส่วนลดร้าน − โค้ดร้าน − คืนเงิน (จาก Income) กระจายเข้าสินค้าตามราคา
+ * ==========================
+-->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{--or:#ee4d2d;--bg:#f6f6f7;--mu:#777;--ln:#e4e4e7;--gr:#1a8f4c;--rd:#c62828}
+*{box-sizing:border-box}body{margin:0;font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif;background:var(--bg);color:#222;font-size:14px}
+header{background:#fff;border-bottom:1px solid var(--ln);padding:10px 18px;display:flex;gap:12px;align-items:center;position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0}.ver{font-size:11px;color:var(--mu);background:#f0f0f0;padding:2px 7px;border-radius:9px}
+main{max-width:1250px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid var(--ln);border-radius:10px;padding:14px;margin-bottom:14px}.card h3{margin:0 0 10px;font-size:15px}
+.drop{border:2px dashed #ccc;border-radius:12px;background:#fff;padding:20px;text-align:center;margin-bottom:14px}.drop.hov{border-color:var(--or)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--ln);background:#fff;border-radius:7px;padding:6px 11px;cursor:pointer;font:inherit}.btn.p{background:var(--or);color:#fff;border-color:var(--or)}
+.pill{font-size:12px;padding:2px 8px;border-radius:9px;background:#e7f6ec;color:var(--gr)}.pill.w{background:#fff3e0;color:#a06a00}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 8px;border-bottom:1px solid #eee;text-align:right;white-space:nowrap}
+th{background:#fafafa;font-weight:600}td.t,th.t{text-align:left;white-space:normal}tfoot th{background:#f3f3f3}
+.weeks td{vertical-align:middle}.weeks input[type=date]{font:inherit;border:1px solid #ddd;border-radius:6px;padding:3px 6px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.tabs button{border:1px solid var(--ln);background:#fff;border-radius:7px;padding:6px 12px;cursor:pointer;font:inherit}.tabs button.on{background:var(--or);color:#fff;border-color:var(--or)}
+.mu{color:var(--mu)}.neg{color:var(--rd)}.warn{background:#fffbea;border:1px solid #f3e3a1;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px}
+.scroll{max-height:560px;overflow:auto;border:1px solid var(--ln);border-radius:8px}
+.radio label{margin-right:14px}
+@media print{header,.noprint,.drop{display:none!important}body{background:#fff}.card{border:0;padding:0}.scroll{max-height:none;overflow:visible;border:0}}
+</style>
+</head>
+<body>
+<header><h1>🧾 เปิดบิล Shopee รายสัปดาห์</h1><span class="ver" id="ver"></span></header>
+<main>
+<div class="drop noprint" id="drop">
+  <b>ลากไฟล์มาวาง</b> หรือ <button class="btn" onclick="fi.click()">เลือกไฟล์</button><input type="file" id="fi" multiple accept=".xlsx" hidden>
+  <div class="mu" style="font-size:12.5px;margin-top:6px">① รายงานรายรับ (Income…xlsx — ตัวกำหนดว่ามีออเดอร์ไหนในงบ และยอดเงิน) &nbsp; ② ไฟล์ Order.completed (ใช้ดูว่าแต่ละออเดอร์มีสินค้าอะไร — วางได้หลายไฟล์ เช่น เดือนนี้ + เดือนก่อน)</div>
+  <div id="st" style="margin-top:8px"></div>
+</div>
+<div id="app"></div>
+</main>
+<script>
+const VERSION="v2026.11.30-b";document.getElementById('ver').textContent=VERSION;
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const fd=(iso,wd)=>{if(!iso)return'';const[y,m,d]=iso.split('-').map(Number);const s=String(d).padStart(2,'0')+' '+MON[m-1]+' '+String(y).slice(2);return wd?DOW[new Date(y,m-1,d).getDay()]+' '+s:s};
+const iso=dt=>dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+const addD=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return iso(new Date(y,m-1,d+n))};
+const f=n=>(n<0?'-':'')+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const r2=n=>Math.round((n+Number.EPSILON)*100)/100;
+const num=v=>{if(v==null||v==='')return 0;if(typeof v==='number')return v;const x=parseFloat(String(v).replace(/[,฿\s%]/g,''));return isNaN(x)?0:x};
+const code=v=>v==null?'':(typeof v==='number'?String(v):String(v).trim());
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let INC=null,ORD={},files={inc:'',ord:[]},basis='pay',WEEKS=[],tab=0;
+// ---------- load ----------
+const drop=document.getElementById('drop'),fi=document.getElementById('fi');
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('hov')};drop.ondragleave=()=>drop.classList.remove('hov');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('hov');load(Array.from(e.dataTransfer.files))};
+fi.onchange=()=>{const a=Array.from(fi.files);fi.value='';load(a)};
+async function load(list){
+  if(typeof XLSX==='undefined'){alert('โหลดตัวอ่าน Excel ไม่ได้ (ต้องต่ออินเทอร์เน็ต)');return}
+  for(const file of list){try{const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
+    if(wb.SheetNames.includes('Income')){readIncome(wb.Sheets['Income'],file.name);continue}
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});
+    if(rows.length&&rows[0].includes('หมายเลขคำสั่งซื้อ')&&rows[0].includes('ราคาขายสุทธิ')){readOrders(rows,file.name);continue}
+    alert('ไม่รู้จักไฟล์ '+file.name)}catch(e){alert('อ่านไฟล์ '+file.name+' ไม่ได้: '+e.message)}}
+  if(INC&&!WEEKS.length)autoWeeks();render();
+}
+function readIncome(ws,name){
+  const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});
+  const hi=rows.findIndex(r=>r.includes('หมายเลขคำสั่งซื้อ')&&r.includes('จำนวนเงินทั้งหมดที่โอนแล้ว (฿)'));if(hi<0){alert('ไม่เจอหัวตารางในแผ่น Income');return}
+  const h=rows[hi].map(x=>String(x).trim()),ix=k=>h.indexOf(k);
+  const billCols=['สินค้าราคาปกติ','ส่วนลดสินค้าจากผู้ขาย','จำนวนเงินที่ทำการคืนให้ผู้ซื้อ','โค้ดส่วนลดที่ออกโดยผู้ขาย','โค้ดส่วนลดร่วมที่ออกโดยผู้ขาย','Coins Cashback ที่สนับสนุนโดยผู้ขาย','Coins Cashback ร่วมที่สนับสนุนโดยผู้ขาย'].map(ix).filter(i=>i>=0);
+  const list=[];for(const r of rows.slice(hi+1)){const id=code(r[ix('หมายเลขคำสั่งซื้อ')]);if(!/^\d{6}/.test(id))continue;
+    list.push({id,od:String(r[ix('วันที่ทำการสั่งซื้อ')]).slice(0,10),pd:String(r[ix('วันที่โอนชำระเงินสำเร็จ')]).slice(0,10),buyer:String(r[ix('ชื่อผู้ใช้ (ผู้ซื้อ)')]),bill:billCols.reduce((s,i)=>s+num(r[i]),0),paid:num(r[ix('จำนวนเงินทั้งหมดที่โอนแล้ว (฿)')])})}
+  INC=list;files.inc=name;WEEKS=[];
+}
+function readOrders(rows,name){
+  const h=rows[0].map(x=>String(x).trim()),ix=k=>h.indexOf(k);
+  for(const r of rows.slice(1)){const id=code(r[ix('หมายเลขคำสั่งซื้อ')]);if(!id)continue;
+    const bc=code(r[ix('เลขอ้างอิง SKU (SKU Reference No.)')])||code(r[ix('เลขอ้างอิง Parent SKU')]);
+    (ORD[id]=ORD[id]||[]).push({bc,name:String(r[ix('ชื่อสินค้า')]),opt:String(r[ix('ชื่อตัวเลือก')]||''),qty:num(r[ix('จำนวน')]),ret:num(r[ix('จำนวนที่ส่งคืน')]),net:num(r[ix('ราคาขายสุทธิ')])})}
+  if(!files.ord.includes(name))files.ord.push(name);
+}
+// ---------- weeks ----------
+function autoWeeks(){
+  const ds=INC.map(o=>basis==='pay'?o.pd:o.od).filter(Boolean).sort();
+  // ใช้เดือนของวันที่โอน (งบ) — เริ่มวันที่ 1 ถึงสิ้นเดือนของวันสุดท้าย
+  const first=ds[ds.length-1].slice(0,8)+'01';const[y,m]=first.split('-').map(Number);const last=iso(new Date(y,m,0));
+  const W=[];let s=first;
+  while(s<=last){const dow=new Date(...s.split('-').map((v,i)=>i===1?v-1:+v)).getDay();let e=addD(s,(7-dow)%7);if(e>last)e=last;W.push([s,e]);s=addD(e,1)}
+  // สัปดาห์แรก/สุดท้ายที่สั้นกว่า 3 วัน รวมเข้ากับสัปดาห์ติดกัน
+  if(W.length>1&&daysBetween(W[0])<3){W[1][0]=W[0][0];W.shift()}
+  if(W.length>1&&daysBetween(W[W.length-1])<3){W[W.length-2][1]=W[W.length-1][1];W.pop()}
+  WEEKS=W;tab=0;
+}
+const daysBetween=([a,b])=>Math.round((new Date(b)-new Date(a))/864e5)+1;
+// ---------- calc ----------
+function lines(){ // แยกสินค้าจากออเดอร์ในงบ
+  const out=[],noItem=[];
+  for(const o of INC){const it=ORD[o.id];const d=basis==='pay'?o.pd:o.od;
+    if(!it){noItem.push({...o,d});continue}
+    let L=it.map(x=>({...x,q:Math.max(0,x.qty-(x.ret||0))}));L.forEach(x=>x.w=x.qty?x.net*x.q/x.qty:0);
+    let tot=L.reduce((s,x)=>s+x.w,0);
+    if(tot===0){L.forEach(x=>{x.q=x.qty;x.w=x.net});tot=L.reduce((s,x)=>s+x.w,0)} // คืนสินค้าแต่ Shopee ยังจ่ายเต็ม → นับขาย
+    for(const x of L){if(x.q<=0)continue;const amt=tot?o.bill*x.w/tot:0;out.push({d,id:o.id,bc:x.bc,name:x.name,opt:x.opt,q:x.q,amt,unit:amt/x.q})}}
+  return{out,noItem};
+}
+function weekData(w,all){const[a,b]=w;const L=all.out.filter(x=>x.d>=a&&x.d<=b);const N=all.noItem.filter(x=>x.d>=a&&x.d<=b);
+  const m=new Map();for(const x of L){const u=r2(x.unit);const k=(x.bc||'#'+x.name)+'|'+u.toFixed(2);if(!m.has(k))m.set(k,{bc:x.bc,name:x.name,unit:u,q:0,amt:0,orders:new Set()});const g=m.get(k);g.q+=x.q;g.amt+=x.amt;g.orders.add(x.id)}
+  const rows=[...m.values()].sort((p,q)=>(p.bc||p.name).localeCompare(q.bc||q.name)||p.unit-q.unit);
+  const PD=INC.filter(o=>{const d=basis==='pay'?o.pd:o.od;return d>=a&&d<=b});
+  return{rows,L,N,paid:PD.reduce((s,o)=>s+o.paid,0),orders:new Set(L.map(x=>x.id)).size+N.length,amt:L.reduce((s,x)=>s+x.amt,0)+N.reduce((s,x)=>s+x.bill,0)}}
+// ---------- render ----------
+function render(){
+  document.getElementById('st').innerHTML=(INC?`<span class="pill">✓ ${esc(files.inc)} · ${INC.length} ออเดอร์</span> `:'<span class="pill w">ยังไม่มีไฟล์รายงานรายรับ</span> ')+(files.ord.length?files.ord.map(n=>`<span class="pill">✓ ${esc(n)}</span>`).join(' '):'<span class="pill w">ยังไม่มีไฟล์ Order</span>');
+  const app=document.getElementById('app');if(!INC){app.innerHTML='';return}
+  const all=lines();const WD=WEEKS.map(w=>weekData(w,all));
+  const inW=WD.reduce((s,w)=>s+w.amt,0),totalBill=INC.reduce((s,o)=>s+o.bill,0);
+  const allD=INC.map(o=>basis==='pay'?o.pd:o.od);const outside=INC.filter((o,i)=>!WEEKS.some(([a,b])=>allD[i]>=a&&allD[i]<=b));
+  let h=`<div class="card noprint"><h3>① ตั้งสัปดาห์</h3>
+  <div class="radio row" style="margin-bottom:8px"><span class="mu">นับวันตาม</span>
+   <label><input type="radio" name="bs" ${basis==='pay'?'checked':''} onchange="basis='pay';autoWeeks();render()"> วันที่ Shopee โอนเงิน (ตรงกับงบ)</label>
+   <label><input type="radio" name="bs" ${basis==='ord'?'checked':''} onchange="basis='ord';autoWeeks();render()"> วันที่ลูกค้าสั่ง</label></div>
+  <table class="weeks"><thead><tr><th class="t">สัปดาห์</th><th class="t">ตั้งแต่</th><th class="t">ถึง</th><th>วัน</th><th>ออเดอร์</th><th>ยอดเปิดบิล</th><th>ยอดโอน</th><th>ค่าธรรมเนียม/ค่าส่ง</th><th></th></tr></thead><tbody>
+  ${WEEKS.map((w,i)=>`<tr><td class="t"><b>Week ${i+1}</b></td><td class="t"><input type="date" value="${w[0]}" onchange="WEEKS[${i}][0]=this.value;render()"> <span class="mu">${fd(w[0],1).slice(0,3)}</span></td><td class="t"><input type="date" value="${w[1]}" onchange="WEEKS[${i}][1]=this.value;render()"> <span class="mu">${fd(w[1],1).slice(0,3)}</span></td><td>${daysBetween(w)}</td><td>${WD[i].orders}</td><td>${f(WD[i].amt)}</td><td><b>${f(WD[i].paid)}</b></td><td class="neg">${f(WD[i].paid-WD[i].amt)}</td><td><button class="btn" onclick="WEEKS.splice(${i},1);render()">ลบ</button></td></tr>`).join('')}
+  </tbody><tfoot><tr><th class="t" colspan="4">รวมทุกสัปดาห์ <span class="mu" style="font-weight:400">(ยอดทั้งงบ ${f(totalBill)})</span></th><th>${WD.reduce((s,w)=>s+w.orders,0)}</th><th>${f(inW)}</th><th>${f(WD.reduce((s,w)=>s+w.paid,0))}</th><th class="neg">${f(WD.reduce((s,w)=>s+w.paid,0)-inW)}</th><th></th></tr></tfoot></table>
+  <div class="mu" style="font-size:12px;margin-top:4px">ยอดโอน = "จำนวนเงินทั้งหมดที่โอนแล้ว" ในรายงานรายรับ (ไม่รวมรายการปรับปรุง เช่น เคลมค่าส่ง ซึ่งอยู่แผ่น Adjustment)</div>
+  <div class="row" style="margin-top:8px"><button class="btn" onclick="const l=WEEKS[WEEKS.length-1];const s=l?addD(l[1],1):INC[0].pd;WEEKS.push([s,addD(s,6)]);render()">+ เพิ่มสัปดาห์</button><button class="btn" onclick="autoWeeks();render()">ตั้งใหม่อัตโนมัติ (จ.–อา. · สัปดาห์ต้น/ท้ายเดือนที่สั้นกว่า 3 วันรวมเข้าสัปดาห์ติดกัน)</button></div>
+  ${outside.length?`<div class="warn" style="margin-top:10px">⚠️ มี ${outside.length} ออเดอร์ (ยอด ${f(outside.reduce((s,o)=>s+o.bill,0))}) ไม่อยู่ในสัปดาห์ไหนเลย — ปรับวันที่ให้ครอบคลุม</div>`:''}
+  ${all.noItem.length?`<div class="warn">⚠️ ${all.noItem.length} ออเดอร์ (ยอด ${f(all.noItem.reduce((s,o)=>s+o.bill,0))}) ไม่มีรายการสินค้า — วางไฟล์ Order.completed ของเดือนที่สั่งเพิ่ม (ออเดอร์สั่งช่วง ${fd(all.noItem.map(o=>o.od).sort()[0])} – ${fd(all.noItem.map(o=>o.od).sort().slice(-1)[0])})</div>`:''}</div>`;
+  if(!WEEKS.length){app.innerHTML=h;return}
+  if(tab>=WEEKS.length)tab=0;const w=WD[tab],[a,b]=WEEKS[tab];
+  h+=`<div class="card"><div class="tabs noprint">${WEEKS.map((x,i)=>`<button class="${i===tab?'on':''}" onclick="tab=${i};render()">Week ${i+1}<br><span style="font-size:11px">${fd(x[0])} – ${fd(x[1])}</span></button>`).join('')}</div>
+  <div class="row"><h3 style="margin:0">บิล Shopee Week ${tab+1} : ${fd(a,1)} – ${fd(b,1)}</h3><span class="mu">${w.orders} ออเดอร์ · ${w.rows.reduce((s,r)=>s+r.q,0)} ชิ้น · ${w.rows.length} บรรทัด</span>
+   <span style="margin-left:auto" class="noprint"></span><button class="btn noprint" onclick="window.print()">🖨 พิมพ์</button><button class="btn p noprint" onclick="xlsWeek(${tab})">⬇️ Excel Week ${tab+1}</button><button class="btn noprint" onclick="xlsAll()">⬇️ Excel ทุก Week</button></div>
+  <div class="mu" style="font-size:12px;margin:4px 0 8px">สินค้าเดียวกันแต่ราคาต่อชิ้นต่างกัน = แยกบรรทัด · ราคา = ยอดเปิดบิลหลังส่วนลดร้าน/โค้ดร้าน (ไม่รวมค่าส่ง ไม่หักค่าธรรมเนียม Shopee)</div>
+  <div class="scroll"><table><thead><tr><th>#</th><th class="t">บาร์โค้ด</th><th class="t">ชื่อสินค้า</th><th>ราคา/ชิ้น</th><th>จำนวน</th><th>จำนวนเงิน</th></tr></thead><tbody>
+  ${w.rows.map((r,i)=>`<tr><td>${i+1}</td><td class="t mu">${esc(r.bc)||'-'}</td><td class="t">${esc(r.name)}</td><td>${f(r.unit)}</td><td>${r.q}</td><td>${f(r.amt)}</td></tr>`).join('')}
+  ${w.N.length?`<tr><td></td><td class="t neg" colspan="2">ออเดอร์ที่ยังไม่มีรายการสินค้า ${w.N.length} ออเดอร์</td><td></td><td></td><td class="neg">${f(w.N.reduce((s,o)=>s+o.bill,0))}</td></tr>`:''}
+  </tbody><tfoot><tr><th></th><th class="t" colspan="2">รวม Week ${tab+1}</th><th></th><th>${w.rows.reduce((s,r)=>s+r.q,0)}</th><th>${f(w.amt)}</th></tr></tfoot></table></div></div>`;
+  app.innerHTML=h;
+}
+// ---------- excel ----------
+function sheetWeek(i){const w=weekData(WEEKS[i],lines());const[a,b]=WEEKS[i];
+  const aoa=[[`บิล Shopee Week ${i+1} : ${fd(a)} – ${fd(b)}`],[],['#','บาร์โค้ด','ชื่อสินค้า','ราคา/ชิ้น','จำนวน','จำนวนเงิน']];
+  w.rows.forEach((r,k)=>aoa.push([k+1,r.bc||'-',r.name,r.unit,r.q,r2(r.amt)]));
+  if(w.N.length)aoa.push(['','','ออเดอร์ที่ยังไม่มีรายการสินค้า '+w.N.length+' ออเดอร์','','',r2(w.N.reduce((s,o)=>s+o.bill,0))]);
+  aoa.push(['','','รวม','',w.rows.reduce((s,r)=>s+r.q,0),r2(w.amt)]);
+  const ws=XLSX.utils.aoa_to_sheet(aoa);const rg=XLSX.utils.decode_range(ws['!ref']);
+  for(let R=3;R<=rg.e.r;R++)for(const c of[3,5]){const ad=XLSX.utils.encode_cell({r:R,c});if(ws[ad]&&typeof ws[ad].v==='number')ws[ad].z='#,##0.00'}
+  ws['!cols']=[{wch:5},{wch:16},{wch:60},{wch:12},{wch:8},{wch:14}];return ws}
+function xlsWeek(i){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,sheetWeek(i),'Week '+(i+1));XLSX.writeFile(wb,`Shopee_บิล_Week${i+1}_${fd(WEEKS[i][0]).replace(/ /g,'')}-${fd(WEEKS[i][1]).replace(/ /g,'')}.xlsx`)}
+function xlsAll(){const wb=XLSX.utils.book_new();WEEKS.forEach((w,i)=>XLSX.utils.book_append_sheet(wb,sheetWeek(i),'Week '+(i+1)));
+  const all=lines();const det=[['วันที่','เลขออเดอร์','บาร์โค้ด','ชื่อสินค้า','ตัวเลือก','จำนวน','ราคา/ชิ้น','จำนวนเงิน']];all.out.sort((p,q)=>p.d.localeCompare(q.d)).forEach(x=>det.push([fd(x.d),x.id,x.bc,x.name,x.opt,x.q,r2(x.unit),r2(x.amt)]));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(det),'รายออเดอร์');XLSX.writeFile(wb,`Shopee_บิล_ทุกWeek_${fd(WEEKS[0][0]).replace(/ /g,'')}-${fd(WEEKS[WEEKS.length-1][1]).replace(/ /g,'')}.xlsx`)}
+render();
+</script>
+</body>
+</html>
