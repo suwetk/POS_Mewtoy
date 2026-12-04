@@ -471,38 +471,34 @@
   .wspick-t .req { color: #dc2626; }
   .qa-hide { display: none !important; }
   @media (max-width: 520px) { .qa-g2, .qa-g3, .qa-seg, .qa-chrow { grid-template-columns: 1fr; } }
-  /* 🖼️ รูปกล่องสินค้า หน้าขาย — แบบ C (v2026.12.04-b ตาม mockup_pos_product_image_v2026.12.03-a)
-     รูปเล็กหน้าชื่อทุกแถว + กรอบรูปใหญ่ข้างตะกร้า (ชิ้นล่าสุด / แถวที่คลิก) · ดู setupBoxImg_() */
-  .bi-cartwrap { display: flex; gap: 14px; align-items: flex-start; }
-  .bi-cartmain { flex: 1 1 auto; min-width: 0; }
-  .bi-panel { flex: 0 0 300px; width: 300px; position: sticky; top: 76px; border: 1px solid #e5e7eb; border-radius: 12px;
-              background: #fff; padding: 10px 12px 12px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
-  .bi-panel.hidden { display: none; }
-  .bi-ptitle { font-size: 12px; color: #6b7280; margin-bottom: 6px; }
-  .bi-img { position: relative; height: 230px; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px;
+  /* 🖼️ รูปกล่องสินค้า หน้าขาย — แบบ 3 (v2026.12.04-c · mockup_pos_sale_with_image_v2026.12.03-b)
+     การ์ด "📷 รูปสินค้า" บนสุดคอลัมน์ขวา + รูปเล็กหน้าชื่อทุกแถว · กดวิธีจ่ายเงิน = ย่อ · ดู setupBoxImg_() */
+  .bi-card.hidden { display: none; }
+  .bi-inner { border: 1px solid #e5e7eb; border-radius: 10px; padding: 8px; background: #fafafa; }
+  .bi-img { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #fff; border-radius: 8px;
             display: flex; align-items: center; justify-content: center; overflow: hidden; }
   .bi-img img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; cursor: zoom-in; }
   .bi-img img.loading { opacity: .35; }
+  .bi-img.empty { border: 2px dashed #d1d5db; background: #fafafa; }
   .bi-ph { color: #9ca3af; font-size: 13px; text-align: center; padding: 10px; line-height: 1.5; }
   .bi-ph i { font-size: 34px; display: block; margin-bottom: 6px; color: #d1d5db; }
-  .bi-cap { padding-top: 10px; color: #111827; }
-  .bi-name { font-weight: 700; font-size: 15px; line-height: 1.35; }
-  .bi-meta { color: #6b7280; font-size: 12px; margin-top: 3px; word-break: break-all; }
-  .bi-meta a { color: #2563eb; text-decoration: underline; }
-  .bi-price { font-size: 18px; font-weight: 700; margin-top: 6px; }
-  .bi-price small { font-size: 13px; font-weight: 600; }
+  .bi-mini { display: none; gap: 4px; flex-wrap: wrap; }
+  .bi-mini .bi-th { width: 40px; height: 40px; flex-basis: 40px; cursor: pointer; }
+  .bi-mini .bi-th.on { border: 2px solid #059669; }
+  .bi-card.collapsed .bi-img { display: none; }
+  .bi-card.collapsed .bi-mini { display: flex; }
+  .bi-cap { padding-top: 6px; color: #111827; }
+  .bi-name { font-weight: 700; font-size: 13.5px; line-height: 1.35; }
+  .bi-meta { color: #6b7280; font-size: 11.5px; margin-top: 2px; word-break: break-all; }
+  .bi-meta a { color: #2563eb; text-decoration: underline; cursor: pointer; }
   .bi-th { width: 52px; height: 52px; flex: 0 0 52px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff;
            display: flex; align-items: center; justify-content: center; overflow: hidden; }
   .bi-th img { width: 100%; height: 100%; object-fit: contain; }
   .bi-th.none { border-style: dashed; color: #9ca3af; font-size: 10px; line-height: 1.2; text-align: center; }
   #cartTableBody tr[data-row-id] { cursor: pointer; }
-  #cartTableBody tr.bi-sel > td { background: #eef4ff !important; }
+  #cartTableBody tr.bi-sel > td { background: #ecfdf5 !important; }
   .bi-zoomov { position: fixed; inset: 0; z-index: 9999; background: rgba(17,24,39,.85); display: flex; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out; }
   .bi-zoomov img { max-width: 96vw; max-height: 92vh; background: #fff; border-radius: 8px; }
-  @media (max-width: 1600px) { .bi-cartwrap { gap: 10px; } .bi-panel { flex-basis: 220px; width: 220px; padding: 8px 10px 10px; } .bi-img { height: 175px; } .bi-name { font-size: 14px; } .bi-price { font-size: 16px; } }
-  @media (max-width: 1200px) { .bi-panel { flex-basis: 190px; width: 190px; } .bi-img { height: 150px; } }
-  @media (max-width: 900px) { .bi-panel { display: none; } }
-  .bi-cartmain #cartTableBody .bi-th { width: 44px; height: 44px; flex-basis: 44px; }
 </style>
 <nav class="navB">
   <!-- ชั้นบน: โลโก้ + สาขา + ผู้ใช้ + Logout -->
@@ -513,7 +509,7 @@
         <span class="ttl">Retail POS System</span>
         <!-- เลขเวอร์ชันหน้าเว็บ — ไว้เช็กว่าเครื่องนี้โหลดไฟล์ล่าสุดแล้วหรือยัง
              (เปลี่ยนทุกครั้งที่ส่งไฟล์ใหม่) -->
-        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.04-b</span>
+        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.04-c</span>
       </div>
       <div class="flex-1"></div>
 
@@ -782,7 +778,6 @@
             <label><input type="radio" name="wsAllFrom" value="store"> 📦 Store โดยตรง <small>(ไม่เบิก)</small></label>
           </div>
         </div>
-        <div class="bi-cartwrap"><div class="bi-cartmain">
         <div class="overflow-x-auto cart-scroll">
           <table class="w-full text-left">
             <thead class="text-gray-500 text-sm border-b">
@@ -801,20 +796,23 @@
             </tbody>
           </table>
         </div>
-        </div>
-        <!-- 🖼️ แบบ C (v2026.12.04-b): กรอบรูปใหญ่ข้างตะกร้า = ชิ้นล่าสุด / แถวที่คลิก · รูปเล็กอยู่หน้าชื่อทุกแถว -->
-        <aside id="boxImgFrame" class="bi-panel hidden" aria-live="polite">
-          <div class="bi-ptitle">ชิ้นล่าสุด / ที่เลือก</div>
-          <div class="bi-img" id="boxImgBox"><div class="bi-ph"><i class="fa-regular fa-image"></i>ยิงสินค้าเพื่อดูรูปกล่อง</div></div>
-          <div class="bi-cap" id="boxImgCap"></div>
-        </aside>
-        </div>
       </div>
 
     </div>
 
     <!-- ---------------- RIGHT COLUMN ---------------- -->
     <div class="flex flex-col gap-3">
+
+      <!-- 🖼️ แบบ 3 (v2026.12.04-c, mockup_pos_sale_with_image_v2026.12.03-b): การ์ดรูปสินค้าบนสุดคอลัมน์ขวา
+           ชิ้นล่าสุด / แถวที่คลิก · กดเลือกวิธีจ่ายเงิน = ย่อเหลือแถวรูปเล็ก (กด "ขยายรูป" ดูใหม่ได้) · ดู setupBoxImg_() -->
+      <div id="boxImgFrame" class="bg-white rounded-xl shadow p-4 bi-card hidden" aria-live="polite">
+        <h2 class="font-semibold text-gray-700 mb-2">📷 รูปสินค้า</h2>
+        <div class="bi-inner">
+          <div class="bi-img" id="boxImgBox"><div class="bi-ph"><i class="fa-regular fa-image"></i>ยิงสินค้าเพื่อดูรูปกล่อง</div></div>
+          <div class="bi-mini" id="boxImgMini"></div>
+          <div class="bi-cap" id="boxImgCap"></div>
+        </div>
+      </div>
 
       <!-- 3. Grand Total — "TOTAL COLLECT TODAY" (2026-09, matches the
            approved cart row-type mockup): includes every row's collectAmount(),
@@ -6756,6 +6754,7 @@ function setupPaymentButtons() {
       // (see openBankSwitchFlow()) can ever set selectedSaleBankAccountId
       // to something else, and only for this one bill.
       if (method === "transfer") selectedSaleBankAccountId = "";
+      boxImgForceOpen_ = false; // 🖼️ v2026.12.04-c กดวิธีจ่ายเงิน = ย่อการ์ดรูป
       renderPaymentButtons();
       renderSplitInputs();
       updateActiveBankPanel();
@@ -6778,6 +6777,7 @@ function renderPaymentButtons() {
       badge.classList.add("hidden");
     }
   });
+  try { boxImgRender_(); } catch (e) { /* 🖼️ v2026.12.04-c ย่อ/ขยายตามวิธีจ่ายเงิน */ }
 }
 
 // Rebuilds the split-payment input fields to match exactly the
@@ -25273,7 +25273,10 @@ async function qaCustSave_(allowDup) {
 }
 
 /* =================================================================
-   🖼️ รูปกล่องสินค้าหน้าขาย — แบบ C (v2026.12.04-b · ตาม mockup_pos_product_image_v2026.12.03-a)
+   🖼️ รูปกล่องสินค้าหน้าขาย — แบบ 3 (v2026.12.04-c · mockup_pos_sale_with_image_v2026.12.03-b)
+   - การ์ด "📷 รูปสินค้า" บนสุดคอลัมน์ขวา (เหนือ Grand Total) · กดวิธีจ่ายเงิน = ย่อเหลือแถวรูปเล็กทุกชิ้น
+     + ลิงก์ "ขยายรูป" · ยิงชิ้นใหม่ = ขยายเอง · บรรทัด "ชิ้นที่ n/N ในบิล"
+   - v2026.12.04-b (กรอบข้างตะกร้า = แบบ 2) → เลิกใช้ ผู้ใช้เลือกแบบ 3
    -----------------------------------------------------------------
    - รูปมาจาก Product_ID คอลัมน์ Box_Image_ID (ID ไฟล์ Google Drive, แชร์ "คนมีลิงก์ดูได้")
      backend ส่งเป็น product.img (+ bandai / pid ตั้งแต่ 2026-12-04-b) → เก็บใน IndexedDB พร้อมสินค้าเดิม
@@ -25286,6 +25289,10 @@ const BOX_IMG_KEY = "pos_show_box_img";
 let boxImgCur_ = null;   // barcode ชิ้นล่าสุด/ที่เลือก
 let boxImgPinned_ = false;
 let boxImgShownSrc_ = "";
+let boxImgForceOpen_ = false; // แบบ 3: กด "ขยายรูป" ตอนกำลังรับเงิน / ยิงชิ้นใหม่ = ขยาย · กดวิธีจ่ายเงิน = ย่อ
+function boxImgCollapsed_() {
+  return typeof activeMethods !== "undefined" && activeMethods.size > 0 && !boxImgForceOpen_;
+}
 
 function boxImgEnabled_() {
   try { return localStorage.getItem(BOX_IMG_KEY) !== "0"; } catch (e) { return true; }
@@ -25311,6 +25318,7 @@ function boxImgThumbHtml_(item) {
 function boxImgOnAdd_(barcode) {
   boxImgCur_ = String(barcode || "");
   boxImgPinned_ = false;
+  boxImgForceOpen_ = true; // ยิงชิ้นใหม่ระหว่างรับเงิน → เห็นรูปใหญ่
 }
 function boxImgSync_() {
   const fr = document.getElementById("boxImgFrame");
@@ -25336,12 +25344,19 @@ function boxImgUnitPrice_(item) {
 function boxImgRender_() {
   const box = document.getElementById("boxImgBox"), cap = document.getElementById("boxImgCap");
   if (!box || !cap || !boxImgEnabled_()) return;
+  const card = document.getElementById("boxImgFrame"), mini = document.getElementById("boxImgMini");
+  const collapsed = boxImgCollapsed_() && cart.length > 0;
+  if (card) card.classList.toggle("collapsed", collapsed);
+  if (mini) {
+    mini.innerHTML = collapsed ? cart.map((it) => boxImgThumbHtml_(it).replace('class="bi-th', 'data-bc="' + escapeHtmlBi_(it.barcode || "") + '" class="bi-th' + (String(it.barcode) === boxImgCur_ ? " on" : ""))).join("") : "";
+  }
   const bc = boxImgCur_;
   document.querySelectorAll("#cartTableBody tr.bi-sel").forEach((tr) => tr.classList.remove("bi-sel"));
   const item = bc ? cart.find((it) => String(it.barcode) === bc) : null;
   if (item) { const tr = document.querySelector('#cartTableBody tr[data-row-id="' + item.id + '"]'); if (tr) tr.classList.add("bi-sel"); }
   if (!bc) {
     boxImgShownSrc_ = "";
+    box.classList.add("empty");
     box.innerHTML = '<div class="bi-ph"><i class="fa-regular fa-image"></i>ยิงสินค้าเพื่อดูรูปกล่อง</div>';
     cap.innerHTML = boxImgAnyInDb_() ? "" : '<div class="bi-meta" style="color:#b45309">ยังไม่มีข้อมูลรูปในเครื่องนี้ — กด 🔄 อัปเดตข้อมูล › สินค้า</div>';
     return;
@@ -25350,19 +25365,27 @@ function boxImgRender_() {
   const name = (item && item.name) || (p && p.name) || "(ไม่มีชื่อ)";
   const meta = [escapeHtmlBi_(bc)];
   if (p && p.pid) meta.push(escapeHtmlBi_(p.pid));
-  if (p && p.bandai) meta.push('<a href="https://bandai-hobby.net/item/' + encodeURIComponent(p.bandai) + '/" target="_blank" rel="noopener">ดูหน้า Bandai</a>');
   const price = boxImgUnitPrice_(item);
+  meta.push(price > 0 ? price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " บาท" : "ไม่มีราคา");
+  const line2 = [];
+  if (item) line2.push("ชิ้นที่ " + (cart.indexOf(item) + 1) + "/" + cart.length + " ในบิล");
+  if (p && p.bandai) line2.push('<a href="https://bandai-hobby.net/item/' + encodeURIComponent(p.bandai) + '/" target="_blank" rel="noopener">ดูหน้า Bandai</a>');
+  if (collapsed) line2.push('<a data-bi-act="open">ขยายรูป</a>');
+  else if (boxImgForceOpen_ && typeof activeMethods !== "undefined" && activeMethods.size > 0) line2.push('<a data-bi-act="close">ย่อรูป</a>');
   cap.innerHTML = '<div class="bi-name">' + escapeHtmlBi_(name) + '</div><div class="bi-meta">' + meta.join(" · ") + "</div>" +
-    (price > 0 ? '<div class="bi-price">' + price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " <small>บาท</small></div>" : "");
+    (line2.length ? '<div class="bi-meta">' + line2.join(" · ") + "</div>" : "");
+  if (collapsed) return; // ย่ออยู่ — รูปใหญ่ซ่อน (ไม่โหลดใหม่)
   if (!p || !p.img) {
     boxImgShownSrc_ = "";
     let why = "";
     if (!p) why = "<br><small>(ไม่พบในฐานข้อมูล)</small>";
     else if (!boxImgAnyInDb_()) why = '<br><small style="color:#b45309">ยังไม่มีข้อมูลรูปในเครื่องนี้ — กด 🔄 อัปเดตข้อมูล › สินค้า</small>';
-    box.innerHTML = '<div class="bi-ph"><i class="fa-regular fa-image"></i>ไม่มีรูป' + why + "</div>";
+    box.classList.add("empty");
+    box.innerHTML = '<div class="bi-ph"><i class="fa-regular fa-image"></i>ไม่มีรูปกล่อง' + why + "</div>";
     return;
   }
   const src = boxImgUrl_(p.img, 600);
+  box.classList.remove("empty");
   if (src === boxImgShownSrc_ && box.querySelector("img")) return;
   boxImgShownSrc_ = src;
   box.innerHTML = '<img class="loading" alt="" title="คลิกเพื่อดูรูปใหญ่">';
@@ -25397,6 +25420,15 @@ function setupBoxImg_() {
       try { localStorage.setItem(BOX_IMG_KEY, tg.checked ? "1" : "0"); } catch (e) { /* ignore */ }
       renderCart(); // รูปเล็กในแถว + กรอบใหญ่
       showToast(tg.checked ? "เปิดแสดงรูปกล่องในเครื่องนี้แล้ว" : "ปิดแสดงรูปกล่องในเครื่องนี้แล้ว", "success");
+    });
+  }
+  const card = document.getElementById("boxImgFrame");
+  if (card) {
+    card.addEventListener("click", (e) => {
+      const act = e.target.closest("[data-bi-act]");
+      if (act) { e.preventDefault(); boxImgForceOpen_ = act.getAttribute("data-bi-act") === "open"; boxImgRender_(); return; }
+      const th = e.target.closest("#boxImgMini [data-bc]");
+      if (th) { boxImgCur_ = th.getAttribute("data-bc"); boxImgPinned_ = true; boxImgRender_(); }
     });
   }
   // tbody อยู่ถาวร (renderCart แก้แค่ innerHTML) → ผูกครั้งเดียว · คลิกแถว = ดูรูปแถวนั้นในกรอบใหญ่
