@@ -471,6 +471,30 @@
   .wspick-t .req { color: #dc2626; }
   .qa-hide { display: none !important; }
   @media (max-width: 520px) { .qa-g2, .qa-g3, .qa-seg, .qa-chrow { grid-template-columns: 1fr; } }
+  /* 🖼️ รูปกล่องสินค้า หน้าขาย — แบบ C กรอบรูปใหญ่ข้างช่องยิง (04 Dec 26 · v2026.12.04-a) · ดู setupBoxImg_() */
+  .bi-wrap { display: flex; gap: 14px; align-items: stretch; }
+  .bi-main { flex: 1 1 auto; min-width: 0; }
+  .bi-frame { flex: 0 0 280px; width: 280px; border: 2px solid #e5e7eb; border-radius: 12px; background: #f9fafb;
+              display: flex; flex-direction: column; overflow: hidden; }
+  .bi-frame.hidden { display: none; }
+  .bi-img { position: relative; height: 200px; background: #fff; display: flex; align-items: center; justify-content: center; }
+  .bi-img img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+  .bi-img img.loading { opacity: .35; }
+  .bi-ph { color: #9ca3af; font-size: 13px; text-align: center; padding: 10px; line-height: 1.5; }
+  .bi-ph i { font-size: 34px; display: block; margin-bottom: 6px; color: #d1d5db; }
+  .bi-tag { position: absolute; left: 6px; top: 6px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #059669; color: #fff; }
+  .bi-tag.hover { background: #2563eb; }
+  .bi-tag.pick { background: #7c3aed; }
+  .bi-zoom { position: absolute; right: 6px; top: 6px; border: 0; background: rgba(255,255,255,.9); border-radius: 8px; width: 28px; height: 28px; color: #4b5563; cursor: pointer; }
+  .bi-cap { padding: 6px 10px 8px; border-top: 1px solid #e5e7eb; font-size: 12px; color: #374151; }
+  .bi-name { font-weight: 600; line-height: 1.3; max-height: 2.6em; overflow: hidden; }
+  .bi-bc { color: #6b7280; font-size: 11px; margin-top: 2px; font-family: ui-monospace, monospace; }
+  #cartTableBody tr.bi-sel > td { box-shadow: inset 0 0 0 9999px rgba(124,58,237,.07); }
+  #cartTableBody tr[data-row-id] { cursor: default; }
+  .bi-zoomov { position: fixed; inset: 0; z-index: 9999; background: rgba(17,24,39,.85); display: flex; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out; }
+  .bi-zoomov img { max-width: 96vw; max-height: 92vh; background: #fff; border-radius: 8px; }
+  @media (max-width: 1100px) { .bi-frame { flex-basis: 220px; width: 220px; } .bi-img { height: 160px; } }
+  @media (max-width: 700px) { .bi-frame { display: none; } }
 </style>
 <nav class="navB">
   <!-- ชั้นบน: โลโก้ + สาขา + ผู้ใช้ + Logout -->
@@ -481,7 +505,7 @@
         <span class="ttl">Retail POS System</span>
         <!-- เลขเวอร์ชันหน้าเว็บ — ไว้เช็กว่าเครื่องนี้โหลดไฟล์ล่าสุดแล้วหรือยัง
              (เปลี่ยนทุกครั้งที่ส่งไฟล์ใหม่) -->
-        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.01-a</span>
+        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.04-a</span>
       </div>
       <div class="flex-1"></div>
 
@@ -699,6 +723,7 @@
       <!-- 1. Scan or Search Product -->
       <div class="bg-white rounded-xl shadow p-4">
         <h2 class="font-semibold text-gray-700 mb-2">1. Scan or Search Product</h2>
+        <div class="bi-wrap"><div class="bi-main">
         <div class="relative">
           <i class="fa-solid fa-barcode absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-lg"></i>
           <input id="scanInput" type="text" autocomplete="off" lang="en" inputmode="latin"
@@ -733,6 +758,13 @@
           ไม่พบบาร์โค้ดนี้ในฐานข้อมูล — เพิ่มลงตะกร้าให้แล้ว กรุณาพิมพ์ชื่อสินค้าและราคาลงในแถวนั้นในตะกร้าโดยตรง
           <button id="qaPiHintBtn" type="button" class="qa-hint-btn"><i class="fa-solid fa-square-plus"></i> เพิ่มเข้า PI</button>
         </p>
+        </div>
+        <!-- 🖼️ กรอบรูปกล่อง (แบบ C, v2026.12.04-a) — ชิ้นล่าสุดที่ยิง / ชี้แถวในตะกร้า = ดูแถวนั้น / คลิกแถว = ล็อกแถวนั้นจนยิงชิ้นถัดไป -->
+        <aside id="boxImgFrame" class="bi-frame hidden" aria-live="polite">
+          <div class="bi-img" id="boxImgBox"><div class="bi-ph"><i class="fa-regular fa-image"></i>ยิงสินค้าเพื่อดูรูปกล่อง</div></div>
+          <div class="bi-cap" id="boxImgCap"></div>
+        </aside>
+        </div>
       </div>
 
       <!-- 2. Items in Cart -->
@@ -4271,6 +4303,15 @@
         <p class="text-xs text-gray-400 mt-1">ตั้งไว้ให้แล้ว — เปลี่ยนเฉพาะตอน Deploy PI เป็นลิงก์ใหม่ (ลิงก์เดิม + New version ไม่ต้องเปลี่ยน)</p>
       </div>
 
+      <!-- 🖼️ รูปกล่องสินค้าหน้าขาย (v2026.12.04-a) — เปิด/ปิดรายเครื่อง (localStorage pos_show_box_img) -->
+      <div>
+        <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+          <input id="boxImgToggle" type="checkbox" class="w-4 h-4">
+          <span>🖼️ แสดงรูปกล่องสินค้าในหน้าขาย (เครื่องนี้)</span>
+        </label>
+        <p class="text-xs text-gray-400 mt-1" id="boxImgSettingNote">รูปมาจาก Google Drive (คอลัมน์ Box_Image_ID ใน Product_ID) · ปิดได้ถ้าเครื่องจอเล็กหรือเน็ตช้า — ขายได้ปกติ</p>
+      </div>
+
       <!-- ราคา Event (2026-11-05, mockup_event_price.html v2026.11.05-c) — Master เท่านั้น · ดู setupEventPrice_() -->
       <div id="evpSection" class="evp hidden">
         <div class="evp-hd"><i class="fa-solid fa-tent"></i> ราคา Event <span class="evp-sub">เครื่อง Event ใช้ราคา Event ทั้งหมด · M1/M4 ติ๊กทีละรายการ · ไม่แตะ Price 1 / P.Extra</span></div>
@@ -5519,6 +5560,7 @@ async function syncProductData() {
 
     await bulkSaveProducts(data);
     rebuildMemoryIndexes(data);
+    try { boxImgSync_(); } catch (e) { /* 🖼️ v2026.12.04-a */ }
 
     const now = new Date();
     localStorage.setItem("pos_last_sync", now.toISOString());
@@ -6089,6 +6131,7 @@ function addOrIncrementCartItem(barcode, name, price, qtyDelta) {
     if (wsAllOn) applyWsAllToRow_(row, true); // 🏪 ขายส่งทั้งบิล
     cart.push(row);
   }
+  boxImgOnAdd_(barcode); // 🖼️ v2026.12.04-a ชิ้นล่าสุดขึ้นกรอบรูป
   renderCart();
 }
 
@@ -6415,6 +6458,7 @@ function renderCart() {
   }
 
   renderGrandTotal();
+  boxImgSync_(); // 🖼️ v2026.12.04-a กรอบรูปตามตะกร้า
 }
 
 // Row background + the type dropdown's own colors, matching the approved
@@ -25221,6 +25265,146 @@ async function qaCustSave_(allowDup) {
   }
 }
 
+/* =================================================================
+   🖼️ รูปกล่องสินค้าหน้าขาย — แบบ C กรอบรูปใหญ่ข้างช่องยิง (04 Dec 26 · v2026.12.04-a)
+   -----------------------------------------------------------------
+   - รูปมาจาก Product_ID คอลัมน์ Box_Image_ID (ID ไฟล์ Google Drive, แชร์ "คนมีลิงก์ดูได้")
+     backend 2026-12-04-a-boximg ส่งเป็น product.img → เก็บใน IndexedDB พร้อมสินค้าเดิม
+   - ยิง/เพิ่มสินค้า = ชิ้นนั้นขึ้นกรอบ (ป้ายเขียว "ล่าสุด")
+   - ชี้เมาส์แถวในตะกร้า = ดูแถวนั้นชั่วคราว (ป้ายน้ำเงิน) · ออกจากตะกร้า = กลับไปชิ้นที่ล็อก/ล่าสุด
+   - คลิกแถว (หรือแตะบนจอสัมผัส) = ล็อกแถวนั้น (ป้ายม่วง) จนกว่าจะยิงชิ้นถัดไป
+   - ไม่มีรูป / โหลดไม่ได้ / ปิดในตั้งค่า → ขายได้ปกติ ไม่หน่วงการยิง (ไม่แตะราคา/ประเภทแถว/บันทึก)
+   ================================================================= */
+const BOX_IMG_KEY = "pos_show_box_img";
+let boxImgCur_ = null;   // barcode ชิ้นล่าสุด/ที่ล็อก
+let boxImgPinned_ = false;
+let boxImgHover_ = null; // barcode ที่ชี้อยู่
+let boxImgShownSrc_ = "";
+
+function boxImgEnabled_() {
+  try { return localStorage.getItem(BOX_IMG_KEY) !== "0"; } catch (e) { return true; }
+}
+function boxImgUrl_(id, w) {
+  return "https://drive.google.com/thumbnail?id=" + encodeURIComponent(id) + "&sz=w" + (w || 600);
+}
+function boxImgAnyInDb_() {
+  for (const p of productMap.values()) { if (p && p.img) return true; }
+  return false;
+}
+function boxImgOnAdd_(barcode) {
+  boxImgCur_ = String(barcode || "");
+  boxImgPinned_ = false;
+}
+function boxImgSync_() {
+  const fr = document.getElementById("boxImgFrame");
+  if (!fr) return;
+  const on = boxImgEnabled_();
+  fr.classList.toggle("hidden", !on);
+  if (!on) return;
+  // ชิ้นที่ล็อก/ล่าสุดถูกลบออกจากตะกร้า → ใช้แถวล่าสุดที่เหลือ
+  if (boxImgCur_ && !cart.some((it) => String(it.barcode) === boxImgCur_)) {
+    const last = cart[cart.length - 1];
+    boxImgCur_ = last ? String(last.barcode || "") : null;
+    boxImgPinned_ = false;
+  }
+  if (!cart.length) boxImgCur_ = null;
+  if (boxImgHover_ && !cart.some((it) => String(it.barcode) === boxImgHover_)) boxImgHover_ = null;
+  boxImgRender_();
+}
+function boxImgRender_() {
+  const box = document.getElementById("boxImgBox"), cap = document.getElementById("boxImgCap");
+  if (!box || !cap || !boxImgEnabled_()) return;
+  const bc = boxImgHover_ || boxImgCur_;
+  // ไฮไลต์แถวที่กำลังดู
+  document.querySelectorAll("#cartTableBody tr.bi-sel").forEach((tr) => tr.classList.remove("bi-sel"));
+  if (bc) {
+    const item = cart.find((it) => String(it.barcode) === bc);
+    if (item) { const tr = document.querySelector('#cartTableBody tr[data-row-id="' + item.id + '"]'); if (tr) tr.classList.add("bi-sel"); }
+  }
+  if (!bc) {
+    boxImgShownSrc_ = "";
+    box.innerHTML = '<div class="bi-ph"><i class="fa-regular fa-image"></i>ยิงสินค้าเพื่อดูรูปกล่อง</div>';
+    cap.innerHTML = boxImgAnyInDb_() ? "" : '<span class="text-amber-600">ยังไม่มีข้อมูลรูปในเครื่องนี้ — กด 🔄 อัปเดตข้อมูล › สินค้า</span>';
+    return;
+  }
+  const p = productMap.get(bc);
+  const item = cart.find((it) => String(it.barcode) === bc);
+  const name = (item && item.name) || (p && p.name) || "";
+  const tag = boxImgHover_ ? '<span class="bi-tag hover">แถวที่ชี้</span>'
+    : boxImgPinned_ ? '<span class="bi-tag pick">แถวที่เลือก</span>' : '<span class="bi-tag">ล่าสุด</span>';
+  cap.innerHTML = '<div class="bi-name">' + escapeHtmlBi_(name || "(ไม่มีชื่อ)") + '</div><div class="bi-bc">' + escapeHtmlBi_(bc) + "</div>";
+  if (!p || !p.img) {
+    boxImgShownSrc_ = "";
+    box.innerHTML = tag + '<div class="bi-ph"><i class="fa-regular fa-image"></i>ไม่มีรูป' +
+      (p ? "" : "<br><small>(ไม่พบในฐานข้อมูล)</small>") + "</div>";
+    return;
+  }
+  const src = boxImgUrl_(p.img, 600);
+  if (src === boxImgShownSrc_ && box.querySelector("img")) {
+    // รูปเดิม แค่เปลี่ยนป้าย
+    const old = box.querySelector(".bi-tag"); if (old) old.outerHTML = tag;
+    return;
+  }
+  boxImgShownSrc_ = src;
+  box.innerHTML = tag + '<button type="button" class="bi-zoom" title="ดูรูปใหญ่"><i class="fa-solid fa-magnifying-glass-plus"></i></button><img class="loading" alt="">';
+  const img = box.querySelector("img");
+  img.onload = () => img.classList.remove("loading");
+  img.onerror = () => {
+    if (boxImgShownSrc_ !== src) return;
+    box.innerHTML = tag + '<div class="bi-ph"><i class="fa-solid fa-image"></i>โหลดรูปไม่ได้<br><small>(เน็ต/สิทธิ์แชร์ไฟล์ใน Drive)</small></div>';
+  };
+  img.src = src;
+  box.querySelector(".bi-zoom").addEventListener("click", () => boxImgZoom_(p.img));
+}
+function boxImgZoom_(id) {
+  const ov = document.createElement("div");
+  ov.className = "bi-zoomov";
+  ov.innerHTML = '<img alt="">';
+  ov.querySelector("img").src = boxImgUrl_(id, 1200);
+  ov.addEventListener("click", () => ov.remove());
+  document.addEventListener("keydown", function esc(e) { if (e.key === "Escape") { ov.remove(); document.removeEventListener("keydown", esc); } });
+  document.body.appendChild(ov);
+}
+function escapeHtmlBi_(t) {
+  return String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function setupBoxImg_() {
+  const tg = document.getElementById("boxImgToggle");
+  if (tg) {
+    tg.checked = boxImgEnabled_();
+    tg.addEventListener("change", () => {
+      try { localStorage.setItem(BOX_IMG_KEY, tg.checked ? "1" : "0"); } catch (e) { /* ignore */ }
+      boxImgSync_();
+      showToast(tg.checked ? "เปิดแสดงรูปกล่องในเครื่องนี้แล้ว" : "ปิดแสดงรูปกล่องในเครื่องนี้แล้ว", "success");
+    });
+  }
+  // tbody อยู่ถาวร (renderCart แก้แค่ innerHTML) → ผูกครั้งเดียวแบบ delegation
+  const tb = document.getElementById("cartTableBody");
+  if (tb) {
+    const rowBc = (el) => {
+      const tr = el && el.closest ? el.closest("tr[data-row-id]") : null;
+      if (!tr) return null;
+      const it = cart.find((i) => i.id === Number(tr.getAttribute("data-row-id")));
+      return it && it.barcode ? String(it.barcode) : null;
+    };
+    tb.addEventListener("mouseover", (e) => {
+      if (!boxImgEnabled_()) return;
+      const bc = rowBc(e.target);
+      if (bc && bc !== boxImgHover_) { boxImgHover_ = bc; boxImgRender_(); }
+    });
+    tb.addEventListener("mouseleave", () => {
+      if (boxImgHover_) { boxImgHover_ = null; boxImgRender_(); }
+    });
+    tb.addEventListener("click", (e) => {
+      if (!boxImgEnabled_()) return;
+      if (e.target.closest("button, select, a, input[type=checkbox], input[type=radio]")) return; // ปุ่ม/ตัวเลือกในแถวทำงานปกติ (คลิกช่องพิมพ์ = เลือกแถวนั้นด้วย)
+      const bc = rowBc(e.target);
+      if (bc) { boxImgCur_ = bc; boxImgPinned_ = true; boxImgHover_ = null; boxImgRender_(); }
+    });
+  }
+  boxImgSync_();
+}
+
 /* ---------------- ผูกปุ่ม ---------------- */
 function setupQuickAdd_() {
   // Settings: ลิงก์ PI
@@ -25715,6 +25899,7 @@ async function init() {
   setupWebOrderPaste_(); // v2026.11.27-a วางออเดอร์เว็บ
   setupSabuyExport_(); // v2026.11.30-a ส่งออก Sabuy Soft
   setupSalesBackup_(); // v2026.12.01-a Backup Excel รายเดือน
+  setupBoxImg_(); // 🖼️ v2026.12.04-a รูปกล่องสินค้าหน้าขาย
   setupCustomerSearchBoxes_(); // v2026.11.20-b ค้นลูกค้าแบบพิมพ์บางส่วน + ผูกรหัสใบจอง
   setupEventPrice_();
   setupWsAll_();
