@@ -85,7 +85,11 @@ a{color:var(--blue)}
 @media (prefers-reduced-motion:reduce){.busy{animation:none}}
 </style></head><body><div class="wrap" id="app"></div>
 <script>
-/* EX Desk · ex-html-2026-11-30-a · ใช้คู่กับ ex_backend.gs ex-2026-11-23-a + parcel.gs parcel-2026-11-30-a
+/* EX Desk · ex-html-2026-12-11-a · ใช้คู่กับ ex_backend.gs ex-2026-12-09-a + parcel.gs parcel-2026-12-11-a
+   (11 Dec 26) แท็บ 📦 พัสดุ: ⏳ รอใส่ค่าส่ง — บิล POS ที่น้องกดส่งแล้ว (ร้านจ่ายค่าส่ง) แต่ยังไม่มีค่าส่งใน EX
+     ติ๊กกล่อง + ใส่ค่าส่ง → 1 ค่าใช้จ่าย (หมวดค่าขนส่ง) + กล่องใน Parcels · หรือ "ไม่ต้องใส่ค่าส่ง" (สถานะ ข้าม)
+     กล่อง 📌 (POS ส่งเอง): แก้/ยกเลิกใน EX ไม่แตะสถานะ POS
+   ก่อนหน้า ex-html-2026-11-30-a
    (30 Nov 26) แท็บ 📦 พัสดุ: ประเภท 🌐 เว็บ (บิล POS รอจัดส่งไม่มีรหัสลูกค้า เช่น WEB#3818 LnwShop) — ตัวกรอง · ป้าย · แก้เลขพัสดุ/ค่าส่ง/ยกเลิก
      (เปลี่ยนเป็นบิลเว็บได้จากบอทเท่านั้น · เปลี่ยนเว็บ → ประเภทอื่น = บิลเว็บกลับไปรอจัดส่ง)
    ก่อนหน้า ex-html-2026-11-23-a
@@ -95,7 +99,7 @@ a{color:var(--blue)}
    ก่อนหน้า ex-html-2026-11-15-a
    (15 Nov 26) + แท็บ 📦 พัสดุ (เห็นเฉพาะชื่อใน PARCEL_EDITORS) · ลิงก์ ex.html?parcel=<เลขใบเสร็จ/เลขพัสดุ> จากปุ่ม ✏️ ในบอท
    ก่อนหน้า ex-html-2026-11-09-b (+ แท็บค่าแรง) */
-const VERSION='ex-html-2026-11-30-a';
+const VERSION='ex-html-2026-12-11-a';
 const API_URL_DEFAULT='https://script.google.com/macros/s/AKfycbzwApo1tdngeEydvZKc9XMQ34RxcR5xJhdkD9NyZBBTaDD4tUElgkO_tATR2OPJEc7fNQ/exec';   // URL /exec ของ EX (Apps Script) · เปลี่ยนได้ที่ ⚙️
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},del:k=>{try{sessionStorage.removeItem(k)}catch(e){}}};
@@ -680,7 +684,8 @@ async function printWG(id){
 function uploadWG(id){return uploadDocs([{kind:'wg',ref:id,label:id+' ค่าแรง',make:()=>wgDoc(id)}])}
 
 /* ---------- พัสดุ (15 Nov 26) — ดู/แก้/ยกเลิกกล่อง · แก้ POS + EX ให้พร้อมกัน ---------- */
-let PD=null,pdLoading=false,pf={q:'',type:'',flag:false,cx:false},pfrom='',pto='';
+let PD=null,pdLoading=false,pf={q:'',type:'',flag:false,cx:false,pend:false},pfrom='',pto='';
+let PPD=null,ppSel=new Set(),ppFee={},ppForm={date:'',rno:'',paym:''};   // (11 Dec 26) ⏳ รอใส่ค่าส่ง
 const PQ=(()=>{try{return new URLSearchParams(location.search).get('parcel')||''}catch(e){return ''}})();
 if(PQ){tab='parcel';pf.q=PQ}
 const pTypeTag=r=>r.type==='เว็บ'?`<span class="pill p-goods">🌐 ${esc(r.grp)}</span> `:r.type==='ร้านเครือ'?`<span class="pill p-goods">🤝 ${esc(r.grp)}</span> `:r.type==='บริษัท'?`<span class="pill p-rb">🏢 งานบริษัท</span> `:'';
@@ -688,7 +693,8 @@ const chl=(c,n)=>c&&n?c+(/:$/.test(c)?' ':' · ')+n:(c||n||'');
 const pNeed=r=>r.st!=='ยกเลิก'&&((!r.code&&!r.type)||r.posErr);
 async function loadParcels(){
   if(pdLoading)return;pdLoading=true;
-  try{PD=await api('p_list',{from:pfrom,to:pto});if(!pfrom)pfrom=PD.from;if(!pto)pto=PD.to}
+  try{const[a,b]=await Promise.all([api('p_list',{from:pfrom,to:pto}),api('p_pending',{}).catch(e=>({rows:[],err:e.message}))]);
+    PD=a;PPD=b;if(!pfrom)pfrom=PD.from;if(!pto)pto=PD.to;const live=new Set((PPD.rows||[]).map(r=>r.key));[...ppSel].forEach(k=>{if(!live.has(k))ppSel.delete(k)})}
   catch(e){PD={rows:[],err:e.message};toast(e.message,true)}
   finally{pdLoading=false}
   if(tab==='parcel')render();
@@ -696,6 +702,7 @@ async function loadParcels(){
 function vParcel(){
   if(!PD){loadParcels();return '<div class="panel"><div class="empty">กำลังโหลดพัสดุ…</div></div>'}
   if(PD.err)return `<div class="panel"><div class="empty">${esc(PD.err)}</div></div>`;
+  if(pf.pend)return vPend();
   const q=pf.q.trim().toLowerCase();
   const L=PD.rows.filter(r=>(pf.cx||r.st!=='ยกเลิก')&&(!pf.type||(pf.type==='ลูกค้า'?(r.type==='ลูกค้า'||(!r.type&&r.code)):r.type===pf.type))&&(!pf.flag||pNeed(r))
     &&(!q||[r.code,r.cname,r.trk,r.rcpt,r.rno,r.chn,r.grp,r.exp,r.id,r.pos].join(' ').toLowerCase().includes(q)));
@@ -705,23 +712,66 @@ function vParcel(){
     const who=r.code?`<b>${esc(r.code)} ${esc(r.cname)}</b>`:r.type==='เว็บ'?`<b>${esc(r.cname||r.rcpt)}</b>`:r.type==='ร้านเครือ'?`<b>${esc(r.rcpt)}</b>`:r.type==='บริษัท'?`<b>${esc(r.rcpt)}</b> · ${esc(r.grp)}`:`<b style="color:var(--warn)">⚠️ ยังไม่ระบุ</b>`;
     const cl=chl(r.ch,r.chn);
     const pos=r.posErr?`<span style="color:var(--red)">${esc(r.posTx.join(', '))} ❌</span> <button class="sm" data-pc-retry="${r.id}">ลองส่งเข้า POS อีกครั้ง</button>`
-      :r.posTx.length?`<span style="color:${r.posOk?'var(--acc)':'var(--mute)'}">${esc(r.posTx.join(', '))}${r.posOk?' ✅':/↩️/.test(r.pos)?' ↩️':' (ยังไม่ส่งเข้า POS)'}</span>`:'<span style="color:var(--mute)">—</span>';
+      :r.posTx.length?`<span style="color:${r.posOk?'var(--acc)':'var(--mute)'}">${esc(r.posTx.join(', '))}${/📌POS/.test(r.pos)?' 📌 POS ส่งเอง':r.posOk?' ✅':/↩️/.test(r.pos)?' ↩️':' (ยังไม่ส่งเข้า POS)'}</span>`:'<span style="color:var(--mute)">—</span>';
     const exc=r.exp?`${esc(r.exp)}<br><small style="color:var(--mute)">${r.expAmt==null?'':m(r.expAmt)} ${esc(r.expSt)}${r.expLock?' · 🔒'+esc(r.expLock):''}</small>`:'<small style="color:var(--mute)">'+(r.mode==='test'?'ทดสอบ':'—')+'</small>';
     return `<tr style="${r.st==='ยกเลิก'?'opacity:.5;text-decoration:line-through':''}">
       <td>${fd(r.d)}<br><small style="color:var(--mute)">${esc(r.id)}</small></td>
       <td style="white-space:normal;min-width:220px">${pTypeTag(r)}${who}${cl?`<br><small>💬 ${esc(cl)}</small>`:''}<br><small style="color:var(--mute)">ใบเสร็จ: ${esc(r.rcpt)}</small>${r.edit?`<br><small style="color:var(--mute)">✏️ ${esc(r.edit)}</small>`:''}</td>
       <td>${r.link?`<a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.trk)}</a>`:esc(r.trk)}</td>
       <td class="n">${m(r.fee)}</td><td style="white-space:normal">${pos}</td><td>${exc}</td>
-      <td>${r.st==='ยกเลิก'?'<span class="pill p-no">ยกเลิก</span>':`<button class="sm pri" data-pc-edit="${r.id}">✏️ แก้</button>`}</td></tr>`}).join('');
+      <td>${r.st==='ยกเลิก'?'<span class="pill p-no">ยกเลิก</span>':r.st==='ข้าม'?'<span class="pill">ไม่ใส่ค่าส่ง</span>':`<button class="sm pri" data-pc-edit="${r.id}">✏️ แก้</button>`}</td></tr>`}).join('');
   return `<div class="panel"><div class="bar">
      <input type="date" id="pcfrom" value="${esc(pfrom)}" aria-label="ตั้งแต่"><input type="date" id="pcto" value="${esc(pto)}" aria-label="ถึง">
      <input id="pcq" placeholder="🔎 รหัส / เลขพัสดุ / ชื่อ / ใบเสร็จ" value="${esc(pf.q)}" style="min-width:200px">
      ${pills}<button class="sm ${pf.flag?'pri':''}" data-pc-flag="1">⚠️ ต้องตรวจ${nNeed?` (${nNeed})`:''}</button>
      <label style="font-size:12.5px;display:flex;gap:4px;align-items:center"><input type="checkbox" id="pccx" ${pf.cx?'checked':''}>แสดงที่ยกเลิก</label>
+     <button class="sm" data-pc-pend="1">⏳ รอใส่ค่าส่ง${PPD&&(PPD.rows||[]).length?` (${PPD.rows.length})`:''}</button>
      <span class="sp"></span><button class="sm" id="pcrf">↻ โหลดพัสดุใหม่</button></div>
    <div class="hint" style="padding-top:8px">แท็บ ${esc(PD.tab||'')} · ${PD.posLive?'แก้แล้ว POS เปลี่ยนตามทันที':'PARCEL_POS ปิด — ไม่แตะ POS'} · แก้ค่าส่ง/ยกเลิก → ยอด EX เปลี่ยนตาม (ล็อก 🔒 ถ้าอยู่ในรอบเบิกแล้ว)</div>
    <div class="tw"><table class="mt"><thead><tr><th>วันที่</th><th>ลูกค้า / ผู้รับ</th><th>เลขพัสดุ</th><th class="n">ค่าส่ง</th><th>บิล POS</th><th>EX</th><th></th></tr></thead>
    <tbody>${rows||'<tr><td colspan="7"><div class="empty">ไม่มีพัสดุตามตัวกรอง</div></td></tr>'}</tbody></table></div></div>`;
+}
+/* (11 Dec 26) ⏳ รอใส่ค่าส่ง — กล่องที่ POS ส่งแล้ว ยังไม่มีค่าส่ง */
+const todayIso=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function vPend(){
+  const rows=(PPD&&PPD.rows)||[];
+  if(!ppForm.date)ppForm.date=todayIso();
+  const sel=rows.filter(r=>ppSel.has(r.key));
+  const tot=sel.reduce((s,r)=>s+(Number(ppFee[r.key])||0),0);
+  const tr=rows.map(r=>`<tr><td><input type="checkbox" data-pp-sel="${esc(r.key)}" ${ppSel.has(r.key)?'checked':''} aria-label="เลือก ${esc(r.key)}"></td>
+     <td>${fd(r.d)}</td><td>${esc(r.trk||'-')}<br><small style="color:var(--mute)">${esc(r.car)}</small></td>
+     <td style="white-space:normal">${esc(r.txs.join(', '))}</td><td style="white-space:normal">${r.cc?'<b>'+esc(r.cc)+'</b> ':r.ref?'🌐 '+esc(r.ref)+' ':''}${esc(r.cn)}</td>
+     <td>${esc(r.by||'-')}</td>
+     <td class="n"><input type="number" step="0.01" min="0" data-pp-fee="${esc(r.key)}" value="${esc(ppFee[r.key]||'')}" placeholder="ค่าส่ง" style="width:90px" aria-label="ค่าส่ง ${esc(r.key)}"></td></tr>`).join('');
+  return `<div class="panel"><div class="bar"><button class="sm" data-pc-pend="0">← กลับรายการพัสดุ</button>
+     <b>⏳ ส่งใน POS แล้ว ยังไม่ใส่ค่าส่ง ${rows.length} กล่อง</b><span class="sp"></span><button class="sm" id="pcrf">↻ โหลดใหม่</button></div>
+   <div class="hint" style="padding-top:8px">นับบิล POS สถานะส่งแล้ว ที่ร้านจ่ายค่าส่ง ตั้งแต่ ${fd(PPD&&PPD.from)} · ไม่นับบิลยกยอด / ลูกค้าเรียกรถเอง / มารับเอง · มี PDF ใบเสร็จ → ส่งให้บอทได้เลย (จับคู่ด้วยเลขพัสดุ)</div>
+   ${PPD&&PPD.err?`<div class="empty">${esc(PPD.err)}</div>`:''}
+   <div class="tw"><table class="mt"><thead><tr><th></th><th>ส่งเมื่อ</th><th>เลขพัสดุ</th><th>บิล POS</th><th>ลูกค้า</th><th>กดส่งโดย</th><th class="n">ค่าส่ง</th></tr></thead>
+   <tbody>${tr||'<tr><td colspan="7"><div class="empty">ไม่มีกล่องรอใส่ค่าส่ง 🎉</div></td></tr>'}</tbody></table></div>
+   ${sel.length?`<div class="panel" style="margin-top:10px"><b>💸 ใบค่าส่ง ${sel.length} กล่อง · รวม ${m(tot)} บาท</b>
+     <div class="three" style="margin-top:6px"><div class="f"><label for="pp-date">วันที่</label><input type="date" id="pp-date" value="${esc(ppForm.date)}"></div>
+       <div class="f"><label for="pp-rno">เลขใบเสร็จ (ถ้ามี)</label><input id="pp-rno" value="${esc(ppForm.rno)}"></div>
+       <div class="f"><label for="pp-paym">ช่องทางจ่าย</label><select id="pp-paym">${['','QR/โอน','เงินสด','บัตรเครดิต'].map(x=>`<option ${x===ppForm.paym?'selected':''} value="${x}">${x||'— ไม่ระบุ —'}</option>`).join('')}</select></div></div>
+     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="pri" id="pp-save">บันทึก → EX ค่าขนส่ง + ผูก POS</button>
+       <button id="pp-skip">ไม่ต้องใส่ค่าส่ง ${sel.length} กล่อง</button></div></div>`:''}
+  </div>`;
+}
+async function ppSave(){
+  const sel=((PPD&&PPD.rows)||[]).filter(r=>ppSel.has(r.key));
+  if(!sel.length)return;
+  const bad=sel.filter(r=>!(Number(ppFee[r.key])>0));
+  if(bad.length)return toast('ใส่ค่าส่งให้ครบ ('+bad.map(r=>r.trk||r.key).join(', ')+')',true);
+  const r=await pAct('p_addfee',{boxes:sel.map(x=>({key:x.key,fee:Number(ppFee[x.key])})),date:ppForm.date,rno:ppForm.rno.trim(),paym:ppForm.paym},'บันทึกค่าส่งแล้ว');
+  if(r){sel.forEach(x=>{ppSel.delete(x.key);delete ppFee[x.key]});ppForm.rno='';toast('✅ '+(r.exp||'ทดสอบ')+' · '+m(r.total)+' บาท · '+r.n+' กล่อง')}
+}
+async function ppSkip(){
+  const sel=((PPD&&PPD.rows)||[]).filter(r=>ppSel.has(r.key));
+  if(!sel.length)return;
+  const why=prompt('ไม่ต้องใส่ค่าส่ง '+sel.length+' กล่อง — เหตุผล (เช่น รวมในบิลรายเดือน / ลูกค้าจ่ายเอง)','');
+  if(why===null)return;
+  const r=await pAct('p_skip',{keys:sel.map(x=>x.key),reason:why},'ข้ามแล้ว '+sel.length+' กล่อง');
+  if(r)sel.forEach(x=>ppSel.delete(x.key));
 }
 async function pAct(action,payload,msg){
   try{const r=await api(action,payload);toast(msg);PD=null;await loadParcels();return r}catch(e){toast(e.message,true);return null}
@@ -795,16 +845,22 @@ document.addEventListener('click',e=>{
   if(ds.pcFlag){pf.flag=!pf.flag;render();return}
   if(t.id==='pcrf'){PD=null;render();return}
   if(ds.pcEdit)return parcelEditor(ds.pcEdit);
+  if(ds.pcPend!==undefined){pf.pend=ds.pcPend==='1';render();return}
+  if(t.id==='pp-save')return ppSave();
+  if(t.id==='pp-skip')return ppSkip();
   if(ds.pcRetry)return pAct('p_retry',{id:ds.pcRetry},'ส่งเข้า POS แล้ว');
 });
 document.addEventListener('change',e=>{
   const t=e.target;if(!D||t.closest('.modal'))return;
   if(t.id==='pccx'){pf.cx=t.checked;render()}
+  if(t.dataset&&t.dataset.ppSel){t.checked?ppSel.add(t.dataset.ppSel):ppSel.delete(t.dataset.ppSel);render()}   // (11 Dec 26)
+  if(t.dataset&&t.dataset.ppFee!==undefined){ppFee[t.dataset.ppFee]=t.value;if(ppSel.has(t.dataset.ppFee))render()}
+  if(t.id==='pp-date')ppForm.date=t.value;if(t.id==='pp-paym')ppForm.paym=t.value;
   if(t.id==='pcfrom'||t.id==='pcto'){if(t.id==='pcfrom')pfrom=t.value;else pto=t.value;PD=null;render()}
 });
 document.addEventListener('change',async e=>{const t=e.target;if(t.id!=='docpref'||!D)return;   // (23 Nov 26) ตำแหน่งวันที่ในชื่อไฟล์
   try{D.docPref=await api('setDocPref',{dateFirst:t.value==='1'});toast('ตั้งชื่อไฟล์: '+(D.docPref.dateFirst?'วันที่ขึ้นต้น':'วันที่ท้ายชื่อ'))}catch(err){toast(err.message,true)}});
-document.addEventListener('input',e=>{const t=e.target;if(t.id==='pcq'){pf.q=t.value;render();const q=$('#pcq');q.focus();q.setSelectionRange(pf.q.length,pf.q.length)}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='pp-rno')ppForm.rno=t.value;if(t.dataset&&t.dataset.ppFee!==undefined)ppFee[t.dataset.ppFee]=t.value;if(t.id==='pcq'){pf.q=t.value;render();const q=$('#pcq');q.focus();q.setSelectionRange(pf.q.length,pf.q.length)}});
 
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
