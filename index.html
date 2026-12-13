@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <!--
   POS Mewtoy หน้าบ้าน — ประวัติเวอร์ชัน (ล่าสุดก่อน)
+  v2026.12.13-a (13 Dec 26) โอนเกิน → ทอนเงินสดจากลิ้นชัก (Wing อนุมัติ 13 Dec 26)
+    · ยอดโอนเกินยอดบิล → ขึ้นช่องติ๊ก "ทอนส่วนเกินเป็นเงินสดจากลิ้นชักแล้ว" → ติ๊กแล้วบันทึกได้
+    · บันทึก Transfer Paid = ยอดโอนจริง (ตรง K SHOP) · Cash Paid ติดลบ = เงินสดที่ทอนออก (รวมยังเท่ายอดบิล)
+    · ใบเสร็จ/Report แสดง "ทอนเงินสด (โอนเกิน)" · แก้บิลเดิมโหลดกลับมาติ๊กให้เอง
+    · ต้องใช้คู่กับ pos_backend.gs 2026-12-13-a-trchange (Report ไม่ปัดเงินสดติดลบเป็น 0)
   v2026.12.11-a (11 Dec 26) จับคู่บิลค่าส่ง ↔ บิลสินค้า (mockup_pos_first_ship v2026.12.11-b · Wing อนุมัติ Q5–Q8)
     · หน้าขาย: บิลมีแต่ค่าส่ง + 🚚 จัดส่ง → ถาม "ค่าส่งของบิลไหน?" (บิลลูกค้าเดียวกันย้อนหลัง 14 วัน) → บันทึกแล้วจับคู่ให้
     · แท็บจัดส่ง: 🔗 จับคู่บิลสินค้า (บิลค่าส่งอย่างเดียว) · 🗑 เอาออกจากคิว (PIN Master · ติ๊กผิด/ยกเลิกการส่ง)
@@ -518,7 +523,7 @@
         <span class="ttl">Retail POS System</span>
         <!-- เลขเวอร์ชันหน้าเว็บ — ไว้เช็กว่าเครื่องนี้โหลดไฟล์ล่าสุดแล้วหรือยัง
              (เปลี่ยนทุกครั้งที่ส่งไฟล์ใหม่) -->
-        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.11-a</span>
+        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.13-a</span>
       </div>
       <div class="flex-1"></div>
 
@@ -925,6 +930,11 @@
           </div>
           <!-- Shows "ขาดอีก X THB" / "เงินทอนลูกค้า X THB" / "ครบถ้วนพอดี ✓" -->
           <div id="splitStatusLine" class="text-right text-lg font-bold"></div>
+          <!-- v2026.12.13-a: ลูกค้าโอนเกินยอดบิล แล้วทอนเงินสดคืนจากลิ้นชัก -->
+          <label id="transferChangeRow" class="hidden mt-1 flex items-start gap-2 rounded-lg border border-orange-300 bg-orange-50 px-2 py-1.5 text-sm text-orange-800 cursor-pointer">
+            <input type="checkbox" id="transferChangeChk" class="mt-0.5 h-4 w-4 accent-orange-500" onchange="transferChangeOn = this.checked; validateSplitPayments();">
+            <span>ทอนส่วนเกิน <b id="transferChangeAmt">0.00</b> บาท เป็น<b>เงินสดจากลิ้นชัก</b>ให้ลูกค้าแล้ว<br><span class="text-xs text-orange-600">ระบบจะบันทึกยอดโอนเต็ม และหักเงินสดในลิ้นชักออกเท่ายอดที่ทอน</span></span>
+          </label>
         </div>
       </div>
 
@@ -6857,6 +6867,23 @@ function getSplitSum() {
 // Sum of every active NON-cash method. These must add up to no more than
 // the grand total — a bank transfer / card / co-pay can't be "overpaid"
 // for change the way physical cash can.
+// v2026.12.13-a "โอนเกิน → ทอนเงินสด" — ติ๊กแล้ว: ส่วนที่โอนเกินยอดบิลคือเงินสดที่ทอนออกจากลิ้นชัก
+let transferChangeOn = false;
+// ยอดที่ "ทอนเงินสดจากยอดโอน" (0 = ไม่ใช่กรณีนี้) — ใช้ได้เฉพาะ: มีโอน, ไม่ได้รับเงินสด,
+// และยอดเกินทั้งหมดมาจากยอดโอน (บัตร/คนละครึ่งต้องไม่เกินยอดบิลเอง)
+function getTransferOverpay_() {
+  const grandTotal = calculateGrandTotal();
+  if (grandTotal <= AMOUNT_EPSILON || !activeMethods.has("transfer")) return 0;
+  const over = getNonCashSum() - grandTotal;
+  if (over <= AMOUNT_EPSILON) return 0;
+  if (getSplitInputValue("cash") > AMOUNT_EPSILON) return 0;
+  if (getSplitInputValue("transfer") + AMOUNT_EPSILON < over) return 0;
+  return Math.round(over * 100) / 100;
+}
+function getTransferChange_() {
+  return transferChangeOn ? getTransferOverpay_() : 0;
+}
+
 function getNonCashSum() {
   let sum = 0;
   ["transfer", "card", "copay"].forEach((method) => {
@@ -6883,6 +6910,7 @@ function validateSplitPayments() {
   let statusText = "";
   let statusClass = "text-gray-400";
   let canSubmit = false;
+  let tcOver = 0; // v2026.12.13-a ยอดโอนเกินที่ทอนเป็นเงินสดได้
 
   if (grandTotal <= AMOUNT_EPSILON) {
     // Nothing to collect — e.g. a "Pre" (booking) row with 0 deposit today.
@@ -6893,11 +6921,25 @@ function validateSplitPayments() {
     statusClass = "text-gray-400";
     canSubmit = true;
   } else if (nonCashSum - grandTotal > AMOUNT_EPSILON) {
-    // Non-cash channels alone already exceed the total — there's no such
-    // thing as "change" for a transfer/card/co-pay, so this must be fixed.
-    statusText = "ยอดโอน/บัตร/Co-Pay เกินยอดรวม กรุณาแก้ไขให้ถูกต้อง";
-    statusClass = "text-red-500";
-    canSubmit = false;
+    // Non-cash channels alone already exceed the total. v2026.12.13-a: ถ้ายอดเกินมาจาก
+    // "โอน" อย่างเดียว ให้ติ๊ก "ทอนเป็นเงินสดจากลิ้นชัก" ได้ — นอกนั้นยังต้องแก้ยอดเหมือนเดิม
+    const over = getTransferOverpay_();
+    if (over > 0) {
+      tcOver = over;
+      if (transferChangeOn) {
+        statusText = "โอนเกิน " + formatMoney(over) + " → ทอนเงินสด " + formatMoney(over) + " THB ✓";
+        statusClass = "text-orange-600";
+        canSubmit = true;
+      } else {
+        statusText = "โอนเกินยอดรวม " + formatMoney(over) + " THB — ถ้าทอนเงินสดคืนแล้ว ให้ติ๊กช่องด้านล่าง";
+        statusClass = "text-orange-600";
+        canSubmit = false;
+      }
+    } else {
+      statusText = "ยอดโอน/บัตร/Co-Pay เกินยอดรวม กรุณาแก้ไขให้ถูกต้อง";
+      statusClass = "text-red-500";
+      canSubmit = false;
+    }
   } else {
     const remainingForCash = grandTotal - nonCashSum; // what cash still needs to cover
     const diff = cashValue - remainingForCash;         // + = change, - = still short
@@ -6926,6 +6968,12 @@ function validateSplitPayments() {
 
   statusLine.textContent = statusText;
   statusLine.className = "text-right text-lg font-bold " + statusClass;
+  const tcRow = document.getElementById("transferChangeRow");
+  if (tcRow) {
+    tcRow.classList.toggle("hidden", !(tcOver > 0));
+    document.getElementById("transferChangeAmt").textContent = formatMoney(tcOver);
+    document.getElementById("transferChangeChk").checked = transferChangeOn && tcOver > 0;
+  }
 
   const submitBtn = document.getElementById("submitBtn");
   const paymentOk = grandTotal <= AMOUNT_EPSILON ? true : (activeMethods.size > 0 && canSubmit);
@@ -7680,8 +7728,10 @@ function buildPayload(overrides) {
   // as "Cash Paid" — otherwise Sales_History would overstate cash revenue
   // by the change amount. The excess is logged separately as changeGiven.
   const remainingForCash = Math.max(grandTotal - nonCashSum, 0);
-  const cashApplied = activeMethods.has("cash") ? Math.min(cashValue, remainingForCash) : 0;
-  const changeGiven = activeMethods.has("cash") ? Math.max(cashValue - remainingForCash, 0) : 0;
+  // v2026.12.13-a โอนเกิน → ทอนเงินสด: Cash Paid ติดลบเท่ายอดที่ทอน (โอน + เงินสด ยังเท่ายอดบิล)
+  const transferChange = getTransferChange_();
+  const cashApplied = transferChange > 0 ? -transferChange : (activeMethods.has("cash") ? Math.min(cashValue, remainingForCash) : 0);
+  const changeGiven = transferChange > 0 ? 0 : (activeMethods.has("cash") ? Math.max(cashValue - remainingForCash, 0) : 0);
 
   const payload = {
     action: "sale",
@@ -7728,8 +7778,10 @@ function buildOneBillPayload() {
   const nonCashSum = getNonCashSum();
   const cashValue = getSplitInputValue("cash");
   const remainingForCash = Math.max(grandTotal - nonCashSum, 0);
-  const cashApplied = activeMethods.has("cash") ? Math.min(cashValue, remainingForCash) : 0;
-  const changeGiven = activeMethods.has("cash") ? Math.max(cashValue - remainingForCash, 0) : 0;
+  // v2026.12.13-a โอนเกิน → ทอนเงินสด: Cash Paid ติดลบเท่ายอดที่ทอน (โอน + เงินสด ยังเท่ายอดบิล)
+  const transferChange = getTransferChange_();
+  const cashApplied = transferChange > 0 ? -transferChange : (activeMethods.has("cash") ? Math.min(cashValue, remainingForCash) : 0);
+  const changeGiven = transferChange > 0 ? 0 : (activeMethods.has("cash") ? Math.max(cashValue - remainingForCash, 0) : 0);
   const transferApplied = getSplitInputValue("transfer");
 
   // A "Rec" row only becomes a pickupLine (re-read server-side by lineId)
@@ -7762,7 +7814,7 @@ function buildOneBillPayload() {
     if (bookDepositMethod === "transfer") {
       transferForSales = Math.max(transferApplied - preDepositSum, 0);
     } else {
-      cashForSales = Math.max(cashApplied - preDepositSum, 0);
+      cashForSales = transferChange > 0 ? cashApplied : Math.max(cashApplied - preDepositSum, 0);
     }
   }
 
@@ -7958,6 +8010,7 @@ function resetPOSForNextSale(submittedRowIds) {
   cart = leftovers; // clears every row and its type (branch/pre/rec/ws/sp) — this bill is done (เหลือแค่ที่ยิงระหว่างรอ)
   setWsAll_(false, true); // 🏪 ขายส่งทั้งบิล กลับเป็นปิดทุกครั้งหลังบันทึก
   activeMethods = new Set(); // same as the page-load default above — no method pre-picked for the next sale either
+  transferChangeOn = false; // v2026.12.13-a
   selectedSaleBankAccountId = ""; // next bill always starts back on the default account
   renderCart();
   renderPaymentButtons();
@@ -8283,8 +8336,10 @@ function startEditingBill(transactionId) {
   // The split-cash input represents "cash RECEIVED", not "cash applied"
   // (see buildPayload's comment on changeGiven) — add the recorded change
   // back so re-editing without touching payment reproduces the same numbers.
+  // v2026.12.13-a: Cash Paid ติดลบ = บิล "โอนเกิน → ทอนเงินสด" → ช่องเงินสด 0 และติ๊กกลับให้เอง
+  transferChangeOn = (Number(bill.cashPaid) || 0) < -AMOUNT_EPSILON;
   const amounts = {
-    cash: (Number(bill.cashPaid) || 0) + (Number(bill.changeGiven) || 0),
+    cash: Math.max((Number(bill.cashPaid) || 0) + (Number(bill.changeGiven) || 0), 0),
     transfer: Number(bill.transferPaid) || 0,
     card: Number(bill.cardPaid) || 0,
     copay: Number(bill.copayPaid) || 0
@@ -11011,6 +11066,7 @@ function renderReportBillsTable_() {
       const amt = billPayAmount_(b, k);
       const subs = [];
       if (k === "cash" && amt > 0 && Number(b.changeGiven) > 0) subs.push(`ทอน ${formatMoneySmart_(b.changeGiven)}`);
+      if (k === "cash" && amt < 0) subs.push("ทอนจากยอดโอน"); // v2026.12.13-a
       if (k === "transfer" && amt > 0 && b.bankAccount && !b.bankIsDefault) subs.push(`→ ${escapeHtml(shortBankLabel_(b.bankAccount))}`);
       const oldDep = k === "cash" ? Number(b.oldDepositCash) || 0 : k === "transfer" ? Number(b.oldDepositTransfer) || 0 : 0;
       let oldDepHtml = "";
@@ -24865,7 +24921,7 @@ function buildCartBillObject_(isDraft, existingBill) {
   if (!isDraft && existingBill) {
     const bill = existingBill;
     const paymentLines = [
-      { label: "เงินสด", amount: Number(bill.cashPaid) || 0 },
+      { label: (Number(bill.cashPaid) || 0) < 0 ? "ทอนเงินสด (โอนเกิน)" : "เงินสด", amount: Number(bill.cashPaid) || 0 },
       { label: "โอน (TT)", amount: Number(bill.transferPaid) || 0 },
       { label: "บัตร", amount: Number(bill.cardPaid) || 0 },
       { label: "คนละครึ่ง", amount: Number(bill.copayPaid) || 0 }
@@ -24902,6 +24958,8 @@ function buildCartBillObject_(isDraft, existingBill) {
     label: methodLabels[m],
     amount: activeMethods.has(m) ? getSplitInputValue(m) : 0
   }));
+  const draftTc = getTransferChange_(); // v2026.12.13-a
+  if (draftTc > 0) paymentLines.push({ label: "ทอนเงินสด (โอนเกิน)", amount: -draftTc });
   return {
     docLabel: "ใบเสร็จรับเงิน",
     billKind: "sale",
