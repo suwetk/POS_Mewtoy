@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <!--
   POS Mewtoy หน้าบ้าน — ประวัติเวอร์ชัน (ล่าสุดก่อน)
+  v2026.12.16-a (16 Dec 26) รูปกล่องไม่ค้างแคช: ลิงก์รูปต่อท้าย &v=<Image_Date> → แทนรูปใน Drive แล้วทุกเครื่องเห็นรูปใหม่
+    · ต้องใช้คู่กับ pos_backend.gs 2026-12-16-a-imgver (ส่ง imgv) · backend เก่า = ไม่มี imgv → ลิงก์เหมือนเดิม ใช้ได้ปกติ
   v2026.12.13-a (13 Dec 26) โอนเกิน → ทอนเงินสดจากลิ้นชัก (Wing อนุมัติ 13 Dec 26)
     · ยอดโอนเกินยอดบิล → ขึ้นช่องติ๊ก "ทอนส่วนเกินเป็นเงินสดจากลิ้นชักแล้ว" → ติ๊กแล้วบันทึกได้
     · บันทึก Transfer Paid = ยอดโอนจริง (ตรง K SHOP) · Cash Paid ติดลบ = เงินสดที่ทอนออก (รวมยังเท่ายอดบิล)
@@ -523,7 +525,7 @@
         <span class="ttl">Retail POS System</span>
         <!-- เลขเวอร์ชันหน้าเว็บ — ไว้เช็กว่าเครื่องนี้โหลดไฟล์ล่าสุดแล้วหรือยัง
              (เปลี่ยนทุกครั้งที่ส่งไฟล์ใหม่) -->
-        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.13-a</span>
+        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.16-a</span>
       </div>
       <div class="flex-1"></div>
 
@@ -25559,8 +25561,10 @@ function boxImgCollapsed_() {
 function boxImgEnabled_() {
   try { return localStorage.getItem(BOX_IMG_KEY) !== "0"; } catch (e) { return true; }
 }
-function boxImgUrl_(id, w) {
-  return "https://drive.google.com/thumbnail?id=" + encodeURIComponent(id) + "&sz=w" + (w || 600);
+function boxImgUrl_(id, w, v) {
+  // (16 Dec 26) v = Image_Date → ลิงก์เปลี่ยนเมื่อแทนรูป เบราว์เซอร์จะโหลดใหม่ ไม่ใช้รูปเก่าในแคช
+  return "https://drive.google.com/thumbnail?id=" + encodeURIComponent(id) + "&sz=w" + (w || 600) +
+    (v ? "&v=" + encodeURIComponent(v) : "");
 }
 function boxImgAnyInDb_() {
   for (const p of productMap.values()) { if (p && p.img) return true; }
@@ -25572,7 +25576,7 @@ function boxImgThumbHtml_(item) {
   }
   const p = item && item.barcode ? productMap.get(String(item.barcode)) : null;
   if (p && p.img) {
-    return '<span class="bi-th"><img loading="lazy" alt="" src="' + boxImgUrl_(p.img, 120) +
+    return '<span class="bi-th"><img loading="lazy" alt="" src="' + boxImgUrl_(p.img, 120, p.imgv) +
       '" onerror="this.parentNode.classList.add(\'none\');this.parentNode.innerHTML=\'ไม่มี<br>รูป\'"></span>';
   }
   return '<span class="bi-th none">ไม่มี<br>รูป</span>';
@@ -25646,7 +25650,7 @@ function boxImgRender_() {
     box.innerHTML = '<div class="bi-ph"><i class="fa-regular fa-image"></i>ไม่มีรูปกล่อง' + why + "</div>";
     return;
   }
-  const src = boxImgUrl_(p.img, 600);
+  const src = boxImgUrl_(p.img, 600, p.imgv);
   box.classList.remove("empty");
   if (src === boxImgShownSrc_ && box.querySelector("img")) return;
   boxImgShownSrc_ = src;
@@ -25658,13 +25662,13 @@ function boxImgRender_() {
     box.innerHTML = '<div class="bi-ph"><i class="fa-solid fa-image"></i>โหลดรูปไม่ได้<br><small>(เน็ต/สิทธิ์แชร์ไฟล์ใน Drive)</small></div>';
   };
   img.src = src;
-  img.addEventListener("click", () => boxImgZoom_(p.img));
+  img.addEventListener("click", () => boxImgZoom_(p.img, p.imgv));
 }
-function boxImgZoom_(id) {
+function boxImgZoom_(id, v) {
   const ov = document.createElement("div");
   ov.className = "bi-zoomov";
   ov.innerHTML = '<img alt="">';
-  ov.querySelector("img").src = boxImgUrl_(id, 1200);
+  ov.querySelector("img").src = boxImgUrl_(id, 1200, v);
   const close = () => { ov.remove(); document.removeEventListener("keydown", esc); };
   function esc(e) { if (e.key === "Escape") close(); }
   ov.addEventListener("click", close);
