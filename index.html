@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <!--
   POS Mewtoy หน้าบ้าน — ประวัติเวอร์ชัน (ล่าสุดก่อน)
+  v2026.12.16-b (16 Dec 26) เลือก Rec (กรอกเอง) → Pre-Order Price ตั้งต้น = Price 2 (เหมือน Pre) · ไม่ต้องกด Pre ก่อน · หลังบ้านไม่ต้องแก้
   v2026.12.16-a (16 Dec 26) รูปกล่องไม่ค้างแคช: ลิงก์รูปต่อท้าย &v=<Image_Date> → แทนรูปใน Drive แล้วทุกเครื่องเห็นรูปใหม่
     · ต้องใช้คู่กับ pos_backend.gs 2026-12-16-a-imgver (ส่ง imgv) · backend เก่า = ไม่มี imgv → ลิงก์เหมือนเดิม ใช้ได้ปกติ
   v2026.12.13-a (13 Dec 26) โอนเกิน → ทอนเงินสดจากลิ้นชัก (Wing อนุมัติ 13 Dec 26)
@@ -525,7 +526,7 @@
         <span class="ttl">Retail POS System</span>
         <!-- เลขเวอร์ชันหน้าเว็บ — ไว้เช็กว่าเครื่องนี้โหลดไฟล์ล่าสุดแล้วหรือยัง
              (เปลี่ยนทุกครั้งที่ส่งไฟล์ใหม่) -->
-        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.16-a</span>
+        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.16-b</span>
       </div>
       <div class="flex-1"></div>
 
@@ -6702,7 +6703,9 @@ function setRowType(id, type) {
   // ทำเฉพาะตอนช่อง Pre-Order Price ยังเป็นค่าตั้งต้น (= ราคาหน้าร้านของแถว)
   // อยู่ ถ้าพนักงานพิมพ์ราคาเองไปแล้วจะไม่ทับ. สินค้าที่ไม่มี Price 2 (0/ว่าง)
   // ใช้ Price 1 เหมือนเดิม
-  if (type === "pre") {
+  // v2026.12.16-b (16 Dec 26, per Wing): "Rec (กรอกเอง)" (ไม่มี lineId) ใช้ Price 2 เหมือน Pre —
+  // เดิมต้องกด Pre ก่อนให้ราคาเป็น P2 แล้วค่อยกลับเป็น Rec
+  if (type === "pre" || (type === "rec" && !item.lineId)) {
     const product = item.barcode ? findByBarcodeExact(item.barcode) : null;
     const price2 = product ? Number(product.price2) || 0 : 0;
     if (price2 > 0 && Number(item.agreed) === Number(item.price)) item.agreed = price2;
