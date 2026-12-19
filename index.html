@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <!--
   POS Mewtoy หน้าบ้าน — ประวัติเวอร์ชัน (ล่าสุดก่อน)
+  v2026.12.19-b (19 Dec 26) จัดส่ง: ตัวกรองสาขาค่าเริ่มต้น = ทุกสาขา · บันทึกออเดอร์เว็บแล้ว → คิวรอจัดส่ง (ทุกสาขา ถ้าตัวกรองไม่รวม Website) + ไฮไลต์บิลใหม่ 8 วิ · หลังบ้านใช้ 2026-12-19-a-billdate เดิม
   v2026.12.19-a (19 Dec 26) วางออเดอร์เว็บ: เลือก "วันที่บิล" ได้ (mockup_web_order_date_v2026.12.19-a · Wing: แบบ ก. · ทุกคน · ไม่ต้องติ๊กยืนยัน)
     · วันนี้ / วันที่สั่งบนเว็บ (อ่านจากข้อความ: 14/12/2026, 14 ธ.ค. 2569, 14 Dec 2026, 2026-12-14 + เวลา) / เลือกเอง วันที่+เวลา (ไม่เกินวันนี้)
     · อ่านวันที่ได้และไม่ใช่วันนี้ → เลือก "วันที่สั่งบนเว็บ" ให้เอง · ย้อนหลังขึ้นกรอบส้มเตือน (ไม่บังคับติ๊ก)
@@ -530,7 +531,7 @@
         <span class="ttl">Retail POS System</span>
         <!-- เลขเวอร์ชันหน้าเว็บ — ไว้เช็กว่าเครื่องนี้โหลดไฟล์ล่าสุดแล้วหรือยัง
              (เปลี่ยนทุกครั้งที่ส่งไฟล์ใหม่) -->
-        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.19-a</span>
+        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.19-b</span>
       </div>
       <div class="flex-1"></div>
 
@@ -21849,6 +21850,11 @@ async function saveWebOrder_() {
     if (!res || res.status !== "success") throw new Error((res && res.message) || "บันทึกไม่สำเร็จ");
     showToast(res.message + " · อยู่ในคิว 🚚 รอจัดส่ง", "success");
     closeWebOrderModal_();
+    // v2026.12.19-b: บิลเว็บอยู่สาขา Website — ถ้าตัวกรองไม่ครอบคลุม เปลี่ยนเป็นทุกสาขา แล้วไฮไลต์บิลใหม่
+    const bf = document.getElementById("shipBranchFilter");
+    if (bf && bf.value !== "all" && bf.value !== "Website") bf.value = "all";
+    shipHighlightTx = res.transactionId || null;
+    shipView = "wait";
     if (typeof loadShippingQueue === "function") loadShippingQueue();
   } catch (e) {
     console.error(e);
@@ -23611,6 +23617,7 @@ let shipPrintLabels = [];
 let shipImgCanvas = null, shipImgLabel = null;
 let shipAfterSaveLabel = null, shipAfterSaveTimer = null;
 let shipCarrierPick = "", shipCalledPick = "customer";
+let shipHighlightTx = null; // v2026.12.19-b บิลที่เพิ่งสร้างจากวางออเดอร์เว็บ → ไฮไลต์ในคิว
 
 function shipTodayStr_() { return poTodayStr_(); }
 
@@ -23774,6 +23781,7 @@ function shipLabelText_(lab) {
 function setupShippingTab() {
   const bf = document.getElementById("shipBranchFilter");
   bf.innerHTML = '<option value="">สาขานี้</option>' + BRANCH_LIST.map((b) => `<option value="${b}">${b}</option>`).join("") + '<option value="all">ทุกสาขา</option>';
+  bf.value = "all"; // v2026.12.19-b (Wing): ค่าเริ่มต้น = ทุกสาขา (ออเดอร์เว็บอยู่สาขา Website — เดิม "สาขานี้" ทำให้มองไม่เห็น)
   document.querySelectorAll(".ship-view-btn").forEach((b) => b.addEventListener("click", () => { shipView = b.getAttribute("data-ship-view"); loadShippingQueue(); }));
   document.getElementById("shipReloadBtn").addEventListener("click", loadShippingQueue);
   bf.addEventListener("change", loadShippingQueue);
@@ -24000,6 +24008,16 @@ function renderShippingList_() {
       <div class="flex flex-col gap-1 min-w-[120px]">${actions}</div>
     </div>`;
   }).join("");
+  // v2026.12.19-b: ไฮไลต์บิลที่เพิ่งสร้างจาก "วางออเดอร์เว็บ"
+  if (shipHighlightTx) {
+    const el = box.querySelector('.ship-row[data-tx="' + (window.CSS && CSS.escape ? CSS.escape(shipHighlightTx) : shipHighlightTx) + '"]');
+    if (el) {
+      el.classList.add("bg-amber-100", "ring-2", "ring-amber-400");
+      el.scrollIntoView({ block: "center", behavior: "smooth" });
+      const tx = shipHighlightTx; shipHighlightTx = null;
+      setTimeout(() => { const e2 = document.querySelector('.ship-row[data-tx="' + tx + '"]'); if (e2) e2.classList.remove("bg-amber-100", "ring-2", "ring-amber-400"); }, 8000);
+    }
+  }
 }
 
 function onShipListClick_(e) {
