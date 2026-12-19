@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <!--
   POS Mewtoy หน้าบ้าน — ประวัติเวอร์ชัน (ล่าสุดก่อน)
+  v2026.12.19-a (19 Dec 26) วางออเดอร์เว็บ: เลือก "วันที่บิล" ได้ (mockup_web_order_date_v2026.12.19-a · Wing: แบบ ก. · ทุกคน · ไม่ต้องติ๊กยืนยัน)
+    · วันนี้ / วันที่สั่งบนเว็บ (อ่านจากข้อความ: 14/12/2026, 14 ธ.ค. 2569, 14 Dec 2026, 2026-12-14 + เวลา) / เลือกเอง วันที่+เวลา (ไม่เกินวันนี้)
+    · อ่านวันที่ได้และไม่ใช่วันนี้ → เลือก "วันที่สั่งบนเว็บ" ให้เอง · ย้อนหลังขึ้นกรอบส้มเตือน (ไม่บังคับติ๊ก)
+    · ต้องใช้คู่กับ pos_backend.gs 2026-12-19-a-billdate (เลขบิลตามวันที่บิล เช่น Website-20261214-0005) — backend เก่า: เลขบิลเป็นวันนี้ แต่ยอดยังลงวันที่เลือก
   v2026.12.16-b (16 Dec 26) เลือก Rec (กรอกเอง) → Pre-Order Price ตั้งต้น = Price 2 (เหมือน Pre) · ไม่ต้องกด Pre ก่อน · หลังบ้านไม่ต้องแก้
   v2026.12.16-a (16 Dec 26) รูปกล่องไม่ค้างแคช: ลิงก์รูปต่อท้าย &v=<Image_Date> → แทนรูปใน Drive แล้วทุกเครื่องเห็นรูปใหม่
     · ต้องใช้คู่กับ pos_backend.gs 2026-12-16-a-imgver (ส่ง imgv) · backend เก่า = ไม่มี imgv → ลิงก์เหมือนเดิม ใช้ได้ปกติ
@@ -526,7 +530,7 @@
         <span class="ttl">Retail POS System</span>
         <!-- เลขเวอร์ชันหน้าเว็บ — ไว้เช็กว่าเครื่องนี้โหลดไฟล์ล่าสุดแล้วหรือยัง
              (เปลี่ยนทุกครั้งที่ส่งไฟล์ใหม่) -->
-        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.16-b</span>
+        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.19-a</span>
       </div>
       <div class="flex-1"></div>
 
@@ -21500,6 +21504,71 @@ function woAmountAfter_(lines, re) {
   }
   return found;
 }
+// v2026.12.19-a: อ่านวันที่สั่งซื้อจากข้อความที่ก๊อปมา — 14/12/2026 · 14/12/2569 · 14-12-26 · 2026-12-14 ·
+// 14 ธ.ค. 2569 · 14 ธันวาคม 69 · 14 Dec 2026 (+ เวลา 21:47 / 21.47 น. ถ้ามี) → "yyyy-MM-dd" หรือ "yyyy-MM-ddTHH:mm" ·
+// ถ้ามีคำว่า "วันที่สั่งซื้อ/สั่งซื้อเมื่อ/Order date" ใช้วันที่ที่อยู่หลังคำนั้นก่อน
+const WO_TH_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+const WO_TH_MONTHS_FULL = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+const WO_EN_MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+function woParseOrderDate_(text) {
+  const pad = (n) => String(n).padStart(2, "0");
+  const fixY = (y) => { y = Number(y); if (y < 100) y += y >= 60 ? 2500 : 2000; if (y > 2400) y -= 543; return y; };
+  const monIdx = (m) => {
+    const t = String(m).trim().toLowerCase().replace(/\s/g, "");
+    let i = WO_TH_MONTHS_FULL.findIndex((x) => t.indexOf(x) === 0); if (i !== -1) return i;
+    i = WO_TH_MONTHS.findIndex((x) => t.replace(/\.$/, "") === x.replace(/\.$/, "") || t === x.replace(/\./g, "")); if (i !== -1) return i;
+    return WO_EN_MONTHS.findIndex((x) => t.indexOf(x) === 0);
+  };
+  const TIME = "(?:[\\s,]*(?:เวลา|time)?\\s*(\\d{1,2})[:.](\\d{2})(?:\\s*น\\.?)?)?";
+  const pats = [
+    { re: new RegExp("(\\d{4})-(\\d{1,2})-(\\d{1,2})" + TIME, "i"), f: (m) => [Number(m[1]), Number(m[2]) - 1, Number(m[3]), m[4], m[5]] },
+    { re: new RegExp("(\\d{1,2})[\\/\\-.](\\d{1,2})[\\/\\-.](\\d{4}|\\d{2})(?!\\d)" + TIME, "i"), f: (m) => [fixY(m[3]), Number(m[2]) - 1, Number(m[1]), m[4], m[5]] },
+    { re: new RegExp("(\\d{1,2})\\s*(" + WO_TH_MONTHS_FULL.join("|") + "|" + WO_TH_MONTHS.map((x) => x.replace(/\./g, "\\.")).join("|") + "|[A-Za-z]{3,9})\\.?\\s*(\\d{4}|\\d{2})(?!\\d)" + TIME, "i"), f: (m) => [fixY(m[3]), monIdx(m[2]), Number(m[1]), m[4], m[5]] }
+  ];
+  const tryAll = (src) => {
+    let best = null;
+    pats.forEach((p) => { const m = src.match(p.re); if (m && (best === null || m.index < best.idx)) { const v = p.f(m); if (v[1] >= 0 && v[1] < 12 && v[2] >= 1 && v[2] <= 31 && v[0] >= 2000 && v[0] < 2100) best = { idx: m.index, v }; } });
+    return best;
+  };
+  const anchor = String(text).search(/(?:วันที่สั่งซื้อ|สั่งซื้อเมื่อ|วันที่สั่ง|วันที่ทำรายการ|Order\s*date|Ordered\s*on)/i);
+  const hit = (anchor !== -1 && tryAll(String(text).slice(anchor))) || tryAll(String(text));
+  if (!hit) return "";
+  const [y, mo, d, hh, mm] = hit.v;
+  return y + "-" + pad(mo + 1) + "-" + pad(d) + (hh != null && Number(hh) < 24 ? "T" + pad(hh) + ":" + mm : "");
+}
+function woTodayStr_() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+// วันที่บิล (Date) ตามที่เลือก — null = วันนี้ (ตอนกดบันทึก)
+function woBillDate_(s) {
+  if (!s || s.dateMode === "today") return null;
+  let iso = "";
+  if (s.dateMode === "web" && s.orderDate) iso = s.orderDate.length > 10 ? s.orderDate : s.orderDate + "T12:00";
+  if (s.dateMode === "pick" && s.pickDate) iso = s.pickDate + "T" + (s.pickTime || "12:00");
+  const d = iso ? new Date(iso) : null;
+  return d && !isNaN(d.getTime()) ? d : null;
+}
+function woShortDate_(d) { return String(d.getDate()).padStart(2, "0") + " " + ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()] + " " + String(d.getFullYear()).slice(2); }
+function woDateBoxHtml_(s) {
+  const today = woTodayStr_();
+  const web = s.orderDate ? new Date(s.orderDate.length > 10 ? s.orderDate : s.orderDate + "T12:00") : null;
+  const d = woBillDate_(s);
+  const dKey = d ? d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") : today;
+  const back = dKey < today;
+  const future = d && d.getTime() > Date.now();
+  const days = back ? Math.round((new Date(today + "T00:00") - new Date(dKey + "T00:00")) / 86400000) : 0;
+  const opt = (k, t, sub, dis) => `<button type="button" class="wo-dmode text-left rounded-lg border-2 px-3 py-1 text-sm leading-tight ${s.dateMode === k ? (back ? "border-orange-600 bg-orange-100 text-orange-800 font-bold" : "border-blue-600 bg-blue-50 text-blue-800 font-bold") : "border-gray-200 bg-white text-gray-700"} ${dis ? "opacity-40 cursor-not-allowed" : ""}" data-m="${k}" ${dis ? "disabled" : ""}>${t}<span class="block text-[11px] font-normal text-gray-500">${sub}</span></button>`;
+  const when = d ? woShortDate_(d) + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") : woShortDate_(new Date()) + " (วันนี้)";
+  return `<div class="rounded-lg border-2 ${back ? "border-orange-300 bg-orange-50" : "border-indigo-200 bg-indigo-50/40"} px-3 py-2 mb-2 flex flex-col gap-2">
+    <div class="flex items-center gap-2 font-bold text-sm">📅 วันที่บิล <span class="ml-auto">${escapeHtml(when)}</span></div>
+    <div class="flex gap-2 flex-wrap">
+      ${opt("today", "วันนี้", woShortDate_(new Date()) + " · ตอนกดบันทึก")}
+      ${opt("web", "วันที่สั่งบนเว็บ", web && !isNaN(web) ? escapeHtml(s.orderDate.replace("T", " ")) + " (อ่านจากออเดอร์)" : "อ่านไม่เจอในข้อความ", !(web && !isNaN(web)))}
+      ${opt("pick", "เลือกเอง…", "วันที่ + เวลา")}
+    </div>
+    <div class="flex gap-2 items-center flex-wrap ${s.dateMode === "pick" ? "" : "hidden"}"><input id="woPickDate" type="date" max="${today}" value="${escapeHtml(s.pickDate || today)}" class="wo-in border border-gray-300 rounded px-2 py-1 text-sm"><input id="woPickTime" type="time" value="${escapeHtml(s.pickTime || "12:00")}" class="wo-in border border-gray-300 rounded px-2 py-1 text-sm"><span class="text-xs text-gray-500">ย้อนหลังได้ ไม่เกินวันนี้</span></div>
+    ${future ? '<div class="text-xs font-bold text-red-600">วันที่บิลเป็นวันในอนาคต — เลือกใหม่</div>' : ""}
+    ${back ? `<div class="text-xs text-orange-800">⚠️ บันทึกย้อนหลัง ${days} วัน → ลงยอดวันที่ <b>${escapeHtml(woShortDate_(d))}</b> · เลขบิล <b>Website-${dKey.replace(/-/g, "")}-xxxx</b> · Report / ปิดยอด / ส่งออก Sabuy ของวันนั้นจะเปลี่ยน</div>` : ""}
+  </div>`;
+}
 function parseWebOrderText_(raw) {
   const text = String(raw || "").replace(/ /g, " ").replace(/\r/g, "");
   const lines = text.split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter((l) => l !== "");
@@ -21510,12 +21579,7 @@ function parseWebOrderText_(raw) {
   const mNo = text.match(/(?:รายการสั่งซื้อ|เลขที่(?:การ)?สั่งซื้อ|หมายเลขคำสั่งซื้อ|เลขออเดอร์|ออเดอร์|Order(?:\s*(?:No\.?|ID|Number))?)\s*[:：]?\s*#?\s*(\d{2,10})/i) || text.match(/#\s?(\d{3,10})\b/);
   out.orderNo = (mUrl && mUrl[1]) || (mNo && mNo[1]) || "";
 
-  const mDate = text.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})(?:\s*(?:เวลา)?\s*(\d{1,2})[:.](\d{2}))?/);
-  if (mDate) {
-    let y = Number(mDate[3]); if (y > 2400) y -= 543; // พ.ศ.
-    const pad = (n) => String(n).padStart(2, "0");
-    out.orderDate = y + "-" + pad(mDate[2]) + "-" + pad(mDate[1]) + (mDate[4] ? "T" + pad(mDate[4]) + ":" + mDate[5] : "");
-  }
+  out.orderDate = woParseOrderDate_(text);
 
   const mPhone = text.match(/(?:\+66|0)\d(?:[\s\-]?\d){7,8}/);
   if (mPhone) { let d = mPhone[0].replace(/\D/g, ""); if (d.startsWith("66")) d = "0" + d.slice(2); out.phone = d; }
@@ -21630,7 +21694,10 @@ async function woParseClick_() {
     customerCode: cust ? cust.code : "",
     shipCode: woShipCodeFor_(p.carrier),
     pay: /COD/.test(p.payHint) ? "cod" : "transfer",
-    useOrderDate: false,
+    // v2026.12.19-a วันที่บิล: อ่านวันที่สั่งได้และไม่ใช่วันนี้ → ใช้วันที่บนเว็บให้เลย
+    dateMode: p.orderDate && p.orderDate.slice(0, 10) < woTodayStr_() ? "web" : "today",
+    pickDate: p.orderDate ? p.orderDate.slice(0, 10) : woTodayStr_(),
+    pickTime: p.orderDate && p.orderDate.length > 10 ? p.orderDate.slice(11, 16) : "12:00",
     dupTx: null
   });
   if (cust && !woState.name) woState.name = cust.name || "";
@@ -21668,7 +21735,7 @@ function renderWebOrderPreview_() {
   const custTxt = s.customerCode ? (() => { const cu = findCustomerByCode(s.customerCode); return '<span class="text-emerald-700 font-semibold">' + escapeHtml(s.customerCode) + "</span> " + escapeHtml(cu ? cu.name || "" : ""); })()
     : '<span class="text-amber-700">ไม่พบเบอร์นี้ในรายชื่อลูกค้า — บันทึกแบบไม่มีรหัสได้</span>';
   const diff = s.total != null ? Math.round((c.total - s.total) * 100) / 100 : null;
-  box.innerHTML = `
+  box.innerHTML = woDateBoxHtml_(s) + `
     <div class="grid gap-2" style="grid-template-columns:110px minmax(0,1fr)">
       <span class="text-xs text-gray-500 pt-1">ออเดอร์เว็บ #</span><div class="flex items-center gap-2 flex-wrap">${inp("woNo", s.orderNo, "เช่น 3815", "w-28")}${dupHtml}${s.orderDate ? `<span class="text-xs text-gray-500">สั่ง ${escapeHtml(s.orderDate.replace("T", " "))}</span>` : ""}</div>
       <span class="text-xs text-gray-500 pt-1">ชื่อผู้รับ</span><div>${inp("woName", s.name, "ชื่อผู้รับ")}</div>
@@ -21692,9 +21759,10 @@ function renderWebOrderPreview_() {
       <div class="flex justify-between text-xs ${diff === null ? "text-gray-400" : diff === 0 ? "text-emerald-700" : "text-red-600 font-bold"}"><span>ยอดในหน้าเว็บ</span><span>${s.total == null ? "อ่านไม่เจอ — เช็กเอง" : formatMoney(s.total) + (diff === 0 ? " ✓ ตรง" : " · ต่าง " + formatMoney(diff))}</span></div>
       <div class="flex justify-between items-center gap-2 flex-wrap"><span>รับชำระ ${s.payHint ? '<span class="text-xs text-gray-400">เว็บ: ' + escapeHtml(s.payHint) + "</span>" : ""}</span>
         <select id="woPay" class="wo-in border border-gray-200 rounded px-1 text-sm"><option value="transfer" ${s.pay === "transfer" ? "selected" : ""}>โอน (บัญชีค่าเริ่มต้นสาขา Website)</option><option value="card" ${s.pay === "card" ? "selected" : ""}>บัตร</option><option value="cash" ${s.pay === "cash" ? "selected" : ""}>เงินสด</option><option value="cod" ${s.pay === "cod" ? "selected" : ""}>COD / ยังไม่ได้รับเงิน</option></select></div>
-      <label class="flex items-center gap-2 text-xs text-gray-600 ${s.orderDate ? "" : "hidden"}"><input id="woUseDate" type="checkbox" ${s.useOrderDate ? "checked" : ""}> ใช้วันที่สั่งซื้อบนเว็บเป็นวันที่บิล (ไม่ติ๊ก = วันนี้)</label>
       <input id="woNote" placeholder="หมายเหตุ (ไม่บังคับ)" class="wo-in border border-gray-200 rounded-md px-2 py-1 text-sm">
     </div>`;
+  box.querySelectorAll(".wo-dmode").forEach((el) => el.addEventListener("click", () => { woSyncInputs_(); s.dateMode = el.dataset.m; renderWebOrderPreview_(); }));
+  ["woPickDate", "woPickTime"].forEach((id) => { const el = document.getElementById(id); if (el) el.addEventListener("change", () => { woSyncInputs_(); renderWebOrderPreview_(); }); });
   box.querySelectorAll(".wo-it").forEach((el) => el.addEventListener("change", () => { s.items[Number(el.dataset.i)][el.dataset.f] = Number(el.value) || 0; woSyncInputs_(); renderWebOrderPreview_(); }));
   box.querySelectorAll(".wo-del").forEach((el) => el.addEventListener("click", () => { woSyncInputs_(); s.items.splice(Number(el.dataset.i), 1); renderWebOrderPreview_(); }));
   ["woShip", "woDisc"].forEach((id) => document.getElementById(id).addEventListener("change", () => { woSyncInputs_(); renderWebOrderPreview_(); }));
@@ -21733,7 +21801,8 @@ function woSyncInputs_() {
   if (g("woDisc") !== null) s.discount = Number(g("woDisc")) || 0;
   if (g("woShipCode") !== null) s.shipCode = g("woShipCode");
   if (g("woPay") !== null) s.pay = g("woPay");
-  const ud = document.getElementById("woUseDate"); if (ud) s.useOrderDate = ud.checked;
+  if (g("woPickDate") !== null && g("woPickDate")) s.pickDate = g("woPickDate");
+  if (g("woPickTime") !== null && g("woPickTime")) s.pickTime = g("woPickTime");
   if (g("woNote") !== null) s.note = String(g("woNote")).trim();
 }
 
@@ -21758,7 +21827,10 @@ async function saveWebOrder_() {
   }
   if (c.disc > 0) items.push({ barcode: "", name: "ส่วนลดเว็บ", qty: 1, price: -c.disc, lineTotal: -c.disc, type: "branch" });
   const paid = s.pay === "cod" ? 0 : c.total;
-  const ts = s.useOrderDate && s.orderDate ? new Date(s.orderDate.length > 10 ? s.orderDate : s.orderDate + "T12:00").toISOString() : new Date().toISOString();
+  const billDate = woBillDate_(s);
+  if (s.dateMode !== "today" && !billDate) return woErr_("วันที่บิลไม่ถูกต้อง — เลือกใหม่");
+  if (billDate && billDate.getTime() > Date.now()) return woErr_("วันที่บิลเป็นวันในอนาคต — เลือกใหม่");
+  const ts = billDate ? billDate.toISOString() : new Date().toISOString();
   const payload = {
     action: "saveWebOrder", pin: currentStaff ? currentStaff.pin : "", branch: "Website",
     webOrderNo: s.orderNo, timestamp: ts, cashier: currentStaff ? currentStaff.name : "",
