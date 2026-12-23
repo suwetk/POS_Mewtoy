@@ -83,9 +83,20 @@ a{color:var(--blue)}
 .cand{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
 .cand small{color:var(--mute);display:block}
 @media (prefers-reduced-motion:reduce){.busy{animation:none}}
+.modal.mb .in{width:min(860px,100%);max-height:92vh}
+.modal.mb .mbt{overflow:auto;border:1px solid var(--line);border-radius:8px}.modal.mb table{width:100%;border-collapse:collapse;font-size:13px}
+.modal.mb th{background:var(--bg);text-align:left;padding:5px 6px;font-weight:600;font-size:12px;color:var(--mute)}.modal.mb td{padding:4px 6px;border-top:1px solid var(--line);vertical-align:top}
+.modal.mb td input{width:100%}.modal.mb .n{text-align:right}.modal.mb small.ok{color:var(--acc)}.modal.mb small.wa{color:var(--warn)}
+.modal.mb .mbadd{background:var(--acc2);border-radius:8px;padding:8px;display:grid;gap:6px}.modal.mb .mb5{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.modal.mb .mb3{grid-template-columns:1fr 2fr 1fr}.modal.mb .big{font-size:20px;font-weight:700;color:var(--acc)}
+@media (max-width:640px){.modal.mb .mb5{grid-template-columns:1fr 1fr}.modal.mb .mb3{grid-template-columns:1fr}}
 </style></head><body><div class="wrap" id="app"></div>
 <script>
-/* EX Desk · ex-html-2026-12-11-a · ใช้คู่กับ ex_backend.gs ex-2026-12-09-a + parcel.gs parcel-2026-12-11-a
+/* EX Desk · ex-html-2026-12-23-a · ใช้คู่กับ ex_backend.gs ex-2026-12-23-a + parcel.gs parcel-2026-12-11-a + Goods.gs goods-2026-12-10-a
+   (23 Dec 26) ➕ เพิ่มบิล (กรอกเอง) ที่แท็บรอตรวจ — เห็นเฉพาะชื่อใน MANUAL_BILL_USERS (ตอนนี้ Wing) · บันทึกแล้วอนุมัติทันที
+     ยิงบาร์โค้ด → ชื่อ + Price 2 จาก Product_ID (ยิงซ้ำ = +1) · ไม่พบ → ➕ เพิ่มเข้า Product_ID ผ่าน PI (เหมือน POS)
+     ไม่มีรายการ = ใส่ยอดรวมเอง · รูปแนบไม่บังคับ · ใบแนบ PCV: บิลกรอกเองไม่มีรูป → "ไม่มีใบเสร็จ (กรอกเอง)"
+   ก่อนหน้า ex-html-2026-12-11-a
    (11 Dec 26) แท็บ 📦 พัสดุ: ⏳ รอใส่ค่าส่ง — บิล POS ที่น้องกดส่งแล้ว (ร้านจ่ายค่าส่ง) แต่ยังไม่มีค่าส่งใน EX
      ติ๊กกล่อง + ใส่ค่าส่ง → 1 ค่าใช้จ่าย (หมวดค่าขนส่ง) + กล่องใน Parcels · หรือ "ไม่ต้องใส่ค่าส่ง" (สถานะ ข้าม)
      กล่อง 📌 (POS ส่งเอง): แก้/ยกเลิกใน EX ไม่แตะสถานะ POS
@@ -99,7 +110,7 @@ a{color:var(--blue)}
    ก่อนหน้า ex-html-2026-11-15-a
    (15 Nov 26) + แท็บ 📦 พัสดุ (เห็นเฉพาะชื่อใน PARCEL_EDITORS) · ลิงก์ ex.html?parcel=<เลขใบเสร็จ/เลขพัสดุ> จากปุ่ม ✏️ ในบอท
    ก่อนหน้า ex-html-2026-11-09-b (+ แท็บค่าแรง) */
-const VERSION='ex-html-2026-12-11-a';
+const VERSION='ex-html-2026-12-23-a';
 const API_URL_DEFAULT='https://script.google.com/macros/s/AKfycbzwApo1tdngeEydvZKc9XMQ34RxcR5xJhdkD9NyZBBTaDD4tUElgkO_tATR2OPJEc7fNQ/exec';   // URL /exec ของ EX (Apps Script) · เปลี่ยนได้ที่ ⚙️
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},del:k=>{try{sessionStorage.removeItem(k)}catch(e){}}};
@@ -206,7 +217,7 @@ function row(x,mode){
 }
 function vQueue(){
   const q=D.bills.filter(x=>mine(x)&&x.st==='รอตรวจ').sort((a,b)=>b.d.localeCompare(a.d));
-  return `<div class="panel"><div class="bar"><b>บิลรอตรวจ ${q.length} ใบ</b><span class="sp"></span>
+  return `<div class="panel"><div class="bar"><b>บิลรอตรวจ ${q.length} ใบ</b><span class="sp"></span>${ME&&ME.manualBill?'<button id="mbOpen">➕ เพิ่มบิล</button>':''}
    <button id="selAll">เลือกทั้งหมด</button><button class="pri" id="okSel" ${sel.size?'':'disabled'}>อนุมัติที่เลือก (${sel.size})</button></div>
    ${q.map(x=>row(x,'q')).join('')||'<div class="empty">ไม่มีบิลรอตรวจ</div>'}</div>`;
 }
@@ -478,7 +489,7 @@ function voucherHtml(r,e,evN){
    <div class="top"><div class="co"><b>${esc(C.name)}</b><div>ใบแนบใบสำคัญจ่ายเลขที่ ${esc(no)} · รอบ ${esc(r.id)} · จ่ายให้ ${esc(payee)}</div></div>
     <div class="ttl"><h1 style="font-size:15px">ใบแนบรายการบิล</h1><div class="en">ATTACHMENT · ${esc(no)}</div></div></div>
    <table style="margin-top:8px"><thead><tr><th class="c" style="width:6%">ลำดับ</th><th style="width:15%">เลขบิล</th><th class="c" style="width:11%">วันที่บิล</th><th style="width:17%">ประเภท</th><th>รายละเอียด</th><th style="width:11%">ช่องทางจ่าย</th><th class="n" style="width:13%">จำนวนเงิน</th></tr></thead>
-   <tbody>${B.map((b,i)=>`<tr><td class="c">${i+1}</td><td>${b.id}</td><td class="c">${fd(b.d)}</td><td>${esc(b.cat)}</td><td>${esc(b.desc)}${goodsOf(b.id).length?'<div class="flag">'+goodsOf(b.id).map(g=>esc(g.name)+' ×'+g.qty+(g.gr?' · '+esc(g.gr):'')).join(' · ')+'</div>':''}</td><td>${esc(b.paym||'-')}</td><td class="n">${mf2(b.amt)}</td></tr>`).join('')}
+   <tbody>${B.map((b,i)=>`<tr><td class="c">${i+1}</td><td>${b.id}</td><td class="c">${fd(b.d)}</td><td>${esc(b.cat)}</td><td>${esc(b.desc)}${!b.file&&/กรอกเอง/.test(b.by||'')?'<div class="flag">ไม่มีใบเสร็จ (กรอกเอง)</div>':''}${goodsOf(b.id).length?'<div class="flag">'+goodsOf(b.id).map(g=>esc(g.name)+' ×'+g.qty+(g.gr?' · '+esc(g.gr):'')).join(' · ')+'</div>':''}</td><td>${esc(b.paym||'-')}</td><td class="n">${mf2(b.amt)}</td></tr>`).join('')}
    <tr class="tot"><td colspan="6" class="n">รวม ${B.length} บิล</td><td class="n">${mf2(tot)}</td></tr></tbody></table>
    <div style="font-size:10.5px;color:#555;margin-top:6px">${evN?'หลักฐาน (รูป/PDF บิล) แนบท้ายเอกสารนี้ '+evN+' หน้า · ลำดับตรงกับตารางนี้ · ':''}ไฟล์ต้นฉบับเก็บใน Drive โฟลเดอร์ Mewtoy_Expense_Bills</div>
    <div class="sign" style="margin-top:28px;grid-template-columns:repeat(2,1fr);max-width:60%"><div><div class="l"></div>ผู้จัดทำ<small>${esc(r.by)}</small></div><div><div class="l"></div>ผู้ตรวจสอบ<small>(.............................)</small></div></div>
@@ -862,6 +873,121 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.id!=='docpref
   try{D.docPref=await api('setDocPref',{dateFirst:t.value==='1'});toast('ตั้งชื่อไฟล์: '+(D.docPref.dateFirst?'วันที่ขึ้นต้น':'วันที่ท้ายชื่อ'))}catch(err){toast(err.message,true)}});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='pp-rno')ppForm.rno=t.value;if(t.dataset&&t.dataset.ppFee!==undefined)ppFee[t.dataset.ppFee]=t.value;if(t.id==='pcq'){pf.q=t.value;render();const q=$('#pcq');q.focus();q.setSelectionRange(pf.q.length,pf.q.length)}});
 
+/* ---------- (23 Dec 26) ➕ เพิ่มบิลเอง — ซื้อหน้าร้าน/ไม่มีใบเสร็จตายตัว (เฉพาะชื่อใน MANUAL_BILL_USERS) ---------- */
+let PIDM=null;                                   // บาร์โค้ด → [bc, ชื่อ, Price 2] (โหลดครั้งแรกที่เปิด)
+const mbToday=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const f2=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const mbNum=v=>{const n=parseFloat(String(v==null?'':v).replace(/,/g,''));return Number.isFinite(n)?n:0};
+function ean13Ok(s){if(!/^\d{13}$/.test(s))return null;let t=0;for(let i=0;i<12;i++)t+=Number(s[i])*(i%2?3:1);return (10-t%10)%10===Number(s[12])}
+async function manualBill(){
+  if(!(ME&&ME.manualBill))return toast('ไม่มีสิทธิ์เพิ่มบิลเอง',true);
+  const cats=D.cats.map(c=>c.name);
+  const B={d:mbToday(),shop:'',pay:'ส่วนตัว',cat:cats.includes('ของใช้ร้าน')?'ของใช้ร้าน':cats[0],paym:'เงินสด',total:'',note:'',file:null,items:[]};
+  let addFor=-1, addF={}, piInfo='', saving=false;
+  const md=document.createElement('div');md.className='modal mb';document.body.append(md);
+  const q=s=>md.querySelector(s);
+  const itemsSum=()=>Math.round(B.items.reduce((s,it)=>s+mbNum(it.price)*(Math.max(1,Math.round(mbNum(it.qty)))||1),0)*100)/100;
+  const total=()=>B.items.length?itemsSum():mbNum(B.total);
+  const lookup=bc=>PIDM&&PIDM[String(bc||'').trim()];
+  const fill=it=>{const p=lookup(it.bc);if(p){it.name=p[1];it.row=1;it.found=true;if(!mbNum(it.price)&&p[2])it.price=p[2]}else{it.found=false;it.row=0}};
+  const draw=()=>{
+    const segs=(list,cur,k)=>`<div class="seg">${list.map(v=>`<button type="button" class="${v===cur?'on':''}" data-mbseg="${k}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`;
+    md.innerHTML=`<div class="in" role="dialog" aria-label="เพิ่มบิลเอง">
+     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>➕ เพิ่มบิล (กรอกเอง) <span class="pill p-ok">บันทึกแล้วอนุมัติทันที</span></b><button id="mbX">ปิด</button></div>
+     <div class="three mb3"><div class="f"><label for="mb-d">วันที่ซื้อ</label><input id="mb-d" type="date" max="${mbToday()}" value="${B.d}"></div>
+      <div class="f"><label for="mb-shop">ร้าน / ที่ซื้อ</label><input id="mb-shop" value="${esc(B.shop)}" placeholder="เช่น ร้านเครื่องเขียนหน้าตลาด"></div>
+      <div class="f"><label for="mb-pay">จ่ายโดย</label><select id="mb-pay">${['ส่วนตัว','บริษัท'].map(v=>`<option ${v===B.pay?'selected':''}>${v}</option>`).join('')}</select></div></div>
+     <div class="f"><label>หมวด</label>${segs(cats,B.cat,'cat')}</div>
+     <div class="f"><label for="mb-scan">ยิงบาร์โค้ด (ยิงซ้ำ = จำนวน +1) ${PIDM?`<small>· Product_ID ${Object.keys(PIDM).length.toLocaleString()} รายการ</small>`:'<small>· กำลังโหลด Product_ID…</small>'}</label>
+      <div style="display:flex;gap:6px"><input id="mb-scan" placeholder="ยิงหรือพิมพ์บาร์โค้ด แล้วกด Enter" autocomplete="off" style="flex:1"><button type="button" id="mbRow">+ แถวพิมพ์เอง</button></div></div>
+     <div class="mbt"><table><thead><tr><th style="width:150px">บาร์โค้ด</th><th>รายการ</th><th class="n" style="width:64px">จำนวน</th><th class="n" style="width:96px">ราคา/ชิ้น</th><th class="n" style="width:90px">รวม</th><th style="width:30px"></th></tr></thead>
+      <tbody>${B.items.map((it,i)=>`<tr><td><input data-mbi="${i}" data-k="bc" value="${esc(it.bc)}" inputmode="numeric"></td>
+       <td><input data-mbi="${i}" data-k="name" value="${esc(it.name)}" placeholder="ชื่อสินค้า/รายการ">
+        ${it.bc?(it.found?`<small class="ok">✅ Product_ID${lookup(it.bc)[2]?' · Price 2 '+f2(lookup(it.bc)[2]):''}</small>`:`<small class="wa">ไม่พบใน Product_ID</small> <button type="button" class="sm" data-mbadd="${i}">➕ เพิ่มเข้า Product_ID</button>`):''}</td>
+       <td><input data-mbi="${i}" data-k="qty" type="number" min="1" step="1" value="${it.qty}" class="n"></td>
+       <td><input data-mbi="${i}" data-k="price" type="number" min="0" step="0.01" value="${it.price}" class="n"></td>
+       <td class="n" data-mbl="${i}">${f2(mbNum(it.price)*(Math.max(1,Math.round(mbNum(it.qty)))||1))}</td>
+       <td><button type="button" class="sm bad" data-mbdel="${i}" aria-label="ลบแถว">✕</button></td></tr>
+       ${addFor===i?`<tr><td colspan="6"><div class="mbadd"><b>➕ เพิ่มสินค้าใหม่เข้า Product_ID</b> <small>(ผ่านระบบ PI เหมือนปุ่ม ➕ ใน POS · บันทึกลง EditLog)</small>
+        <div id="mbPi" style="font-size:12.5px">${piInfo}</div>
+        <div class="mb5"><div class="f"><label>Barcode</label><input id="pa-bc" value="${esc(addF.bc)}"></div>
+         <div class="f" style="grid-column:span 2"><label>Full Name</label><input id="pa-name" value="${esc(addF.name)}"></div>
+         <div class="f"><label>Price 1 (ขาย)</label><input id="pa-p1" type="number" step="0.01" value="${esc(addF.p1)}"></div>
+         <div class="f"><label>Price 2</label><input id="pa-p2" type="number" step="0.01" value="${esc(addF.p2)}"></div>
+         <div class="f"><label>Brand</label><input id="pa-brand" value="${esc(addF.brand)}" placeholder="Bandai"></div></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" id="paX">ยกเลิก</button><button type="button" class="pri" id="paOk">บันทึกเข้า Product_ID</button></div></div></td></tr>`:''}`).join('')||
+       '<tr><td colspan="6" class="empty" style="padding:10px">ยังไม่มีรายการ — ยิงบาร์โค้ด / กด "+ แถวพิมพ์เอง" หรือใส่แค่ยอดรวมด้านล่างก็ได้</td></tr>'}</tbody></table></div>
+     <div class="two"><div class="f"><label for="mb-total">ยอดรวม (บาท)</label>${B.items.length?`<div class="big" id="mbTot">${f2(total())}</div>`:`<input id="mb-total" type="number" min="0" step="0.01" value="${esc(B.total)}" placeholder="ไม่มีรายการ = ใส่ยอดเอง">`}</div>
+      <div class="f"><label>ช่องทางจ่าย</label>${segs(D.paym,B.paym,'paym')}</div></div>
+     <div class="two"><div class="f"><label for="mb-file">แนบรูป (ไม่บังคับ)</label><input id="mb-file" type="file" accept="image/*,application/pdf">${B.file?`<small>📎 ${esc(B.file.name)}</small>`:''}</div>
+      <div class="f"><label for="mb-note">หมายเหตุ</label><input id="mb-note" value="${esc(B.note)}" placeholder="เช่น ซื้อเทปกาว 3 ม้วน"></div></div>
+     ${isGoods(B.cat)&&B.items.length?'<div class="hint" style="padding:0">หมวดสินค้า → ลงแท็บ "สินค้ารอเข้า" ด้วย (สถานะของถึงแล้ว)</div>':''}
+     <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center"><span class="sp" style="flex:1;font-size:12.5px;color:var(--mute)">ไม่มีรูป → ใบแนบ PCV ขึ้น "ไม่มีใบเสร็จ (กรอกเอง)"</span><button id="mbX2">ยกเลิก</button><button class="pri" id="mbSave">บันทึกบิล ${f2(total())} บาท</button></div></div>`;
+  };
+  const grab=()=>{const g=s=>q(s);if(!g('#mb-d'))return;B.d=g('#mb-d').value;B.shop=g('#mb-shop').value;B.pay=g('#mb-pay').value;B.note=g('#mb-note').value;
+    if(g('#mb-total'))B.total=g('#mb-total').value;
+    if(addFor>=0&&g('#pa-bc'))addF={_dt:addF._dt,bc:g('#pa-bc').value.trim(),name:g('#pa-name').value,p1:g('#pa-p1').value,p2:g('#pa-p2').value,brand:g('#pa-brand').value}};
+  const redraw=focus=>{grab();draw();if(focus){const e=q(focus);if(e){e.focus();if(e.select)e.select()}}};
+  const refreshTot=()=>{B.items.forEach((it,i)=>{const c=q(`[data-mbl="${i}"]`);if(c)c.textContent=f2(mbNum(it.price)*(Math.max(1,Math.round(mbNum(it.qty)))||1))});
+    const t=q('#mbTot');if(t)t.textContent=f2(total());q('#mbSave').textContent='บันทึกบิล '+f2(total())+' บาท'};
+  const scan=bc=>{bc=String(bc||'').replace(/\s+/g,'');if(!bc)return;
+    const same=B.items.find(it=>it.bc===bc);
+    if(same){same.qty=(Math.round(mbNum(same.qty))||0)+1;toast((same.name||bc)+' ×'+same.qty)}
+    else{const it={bc,name:'',qty:1,price:''};fill(it);B.items.push(it);if(!it.found&&ean13Ok(bc)===false)toast('เลขท้ายบาร์โค้ด '+bc+' ผิด — ยิงใหม่อีกครั้ง?',true)}
+    redraw('#mb-scan')};
+  const openAdd=async i=>{grab();const it=B.items[i];addFor=i;addF={bc:it.bc,name:it.name,p1:'',p2:it.price||'',brand:''};piInfo='<span class="pill">⏳ ถาม PI…</span>';draw();
+    try{const r=await api('piLookup',{barcode:it.bc});if(addFor!==i)return;
+      if(r.exists){const p=r.product||{};PIDM[it.bc]=[it.bc,p.name||'',Number(p.price2)||0];fill(it);addFor=-1;toast('มีใน Product_ID แล้ว (แถว '+r.row+') — ใส่ชื่อให้แล้ว');draw();return}
+      piInfo='<span class="pill p-ok">ยังไม่มีใน Product_ID</span>'+(ean13Ok(it.bc)===false?' <span class="pill p-no">เลขท้ายบาร์โค้ดผิด</span>':'');
+      if(r.dt){piInfo+=` <span class="pill p-rb">พบใน Dreamtoy</span> ${esc(r.dt.name)} · P1 ${f2(r.dt.p1)} · P2 ${f2(r.dt.p2)} <button type="button" class="sm" id="paDt">ใช้ข้อมูลนี้</button>`;addF._dt=r.dt}
+    }catch(e){piInfo='<span class="pill p-new">ถาม PI ไม่ได้: '+esc(e.message)+' (ยังบันทึกได้ — PI เช็กซ้ำตอนบันทึก)</span>'}
+    grab();draw()};
+  const saveAdd=async()=>{grab();const i=addFor,it=B.items[i];
+    if(!addF.bc||!addF.name.trim()||!(mbNum(addF.p1)>0))return toast('กรอก Barcode, Full Name และ Price 1 ให้ครบ',true);
+    if(ean13Ok(addF.bc)===false&&!confirm('เลขท้ายบาร์โค้ดไม่ถูกต้อง ('+addF.bc+') — ยืนยันจะบันทึกไหม?'))return;
+    const fields={'Barcode':addF.bc,'Full Name':addF.name.trim(),'Price 1':mbNum(addF.p1)};
+    if(mbNum(addF.p2)>0)fields['Price 2']=mbNum(addF.p2);if(addF.brand.trim())fields['Brand']=addF.brand.trim();
+    try{const r=await api('piAdd',{fields});PIDM[r.barcode]=[r.barcode,r.name,r.p2||0];it.bc=r.barcode;it.name=r.name;it.found=true;it.row=r.row||1;addFor=-1;
+      toast('เพิ่ม '+r.name+' เข้า Product_ID แล้ว'+(r.id?' ('+r.id+')':''));draw()}catch(e){toast(e.message,true)}};
+  const save=async()=>{grab();if(saving)return;
+    const items=B.items.filter(it=>it.bc||String(it.name).trim());
+    for(const it of items){if(!String(it.name).trim())return toast('แถวบาร์โค้ด '+it.bc+' ยังไม่มีชื่อ',true);if(!(mbNum(it.price)>0))return toast('ใส่ราคา "'+it.name+'"',true)}
+    const tot=items.length?itemsSum():mbNum(B.total);
+    if(!(tot>0))return toast('ยอดต้องมากกว่า 0',true);
+    if(!B.d||B.d>mbToday())return toast('วันที่ไม่ถูกต้อง',true);
+    if(!confirm(`บันทึกบิล ${fd(B.d)} · ${B.cat} · ${f2(tot)} บาท${items.length?' · '+items.length+' รายการ':''}\n(อนุมัติทันที)`))return;
+    saving=true;
+    const r=await act('manualBill',{date:B.d,shop:B.shop.trim(),payBy:B.pay==='บริษัท'?'เงินบริษัท':'ส่วนตัว (ต้องคืน)',cat:B.cat,paym:B.paym,note:B.note.trim(),total:tot,file:B.file,
+      items:items.map(it=>({bc:it.bc,name:String(it.name).trim(),qty:Math.max(1,Math.round(mbNum(it.qty)))||1,price:mbNum(it.price),row:it.found?(it.row||1):0}))},
+      r=>'บันทึก '+r.id+' · '+f2(r.amount)+' บาท (อนุมัติแล้ว)'+(r.goods?' · สินค้า '+r.goods+' รายการ':''));
+    saving=false;if(r)md.remove()};
+  md.addEventListener('click',e=>{const t=e.target,ds=t.dataset||{};
+    if(t===md||t.id==='mbX'||t.id==='mbX2'){if(B.items.length||mbNum(B.total)){grab();if(!confirm('ปิดโดยไม่บันทึก?'))return}md.remove();return}
+    if(ds.mbseg){grab();B[ds.mbseg]=ds.v;draw();return}
+    if(t.id==='mbRow'){grab();B.items.push({bc:'',name:'',qty:1,price:''});redraw(`[data-mbi="${B.items.length-1}"][data-k="name"]`);return}
+    if(ds.mbdel!==undefined){grab();B.items.splice(Number(ds.mbdel),1);if(addFor===Number(ds.mbdel))addFor=-1;else if(addFor>Number(ds.mbdel))addFor--;draw();return}
+    if(ds.mbadd!==undefined)return openAdd(Number(ds.mbadd));
+    if(t.id==='paX'){addFor=-1;redraw();return}
+    if(t.id==='paOk')return saveAdd();
+    if(t.id==='paDt'){grab();const d=addF._dt||{};addF.name=d.name||addF.name;if(d.p1)addF.p1=d.p1;if(d.p2)addF.p2=d.p2;if(!addF.brand)addF.brand='Bandai';draw();return}
+    if(t.id==='mbSave')return save();
+  });
+  md.addEventListener('keydown',e=>{const t=e.target;
+    if(e.key==='Enter'&&t.id==='mb-scan'){e.preventDefault();scan(t.value);return}
+    if(e.key==='Enter'&&t.dataset&&t.dataset.k==='bc'){e.preventDefault();t.blur()}});
+  md.addEventListener('input',e=>{const t=e.target,ds=t.dataset||{};
+    if(ds.mbi!==undefined&&ds.k!=='bc'){B.items[Number(ds.mbi)][ds.k]=t.value;refreshTot()}
+    if(t.id==='mb-total'){B.total=t.value;q('#mbSave').textContent='บันทึกบิล '+f2(total())+' บาท'}});
+  md.addEventListener('change',async e=>{const t=e.target,ds=t.dataset||{};
+    if(ds.mbi!==undefined&&ds.k==='bc'){const it=B.items[Number(ds.mbi)];it.bc=t.value.replace(/\s+/g,'');it.name=it.found?'':it.name;fill(it);redraw();return}
+    if(t.id==='mb-file'){const fl=t.files[0];if(!fl){B.file=null;return}if(fl.size>8*1024*1024){t.value='';return toast('ไฟล์ใหญ่เกิน 8 MB',true)}
+      const data=await new Promise((ok,no)=>{const rd=new FileReader();rd.onload=()=>ok(String(rd.result).split(',')[1]);rd.onerror=()=>no(rd.error);rd.readAsDataURL(fl)});
+      B.file={name:fl.name,type:fl.type||'image/jpeg',data};grab();draw()}});
+  draw();q('#mb-scan').focus();
+  if(!PIDM){try{const r=await api('pidList',{});PIDM={};r.rows.forEach(x=>{if(!PIDM[x[0]])PIDM[x[0]]=x});B.items.forEach(fill);if(md.isConnected){grab();draw();q('#mb-scan').focus()}}
+    catch(e){toast('โหลด Product_ID ไม่ได้: '+e.message,true)}}
+}
+
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
   const t=e.target,ds=t.dataset||{};
@@ -873,6 +999,7 @@ document.addEventListener('click',async e=>{
   if(ds.ok)return act('setStatus',{ids:[ds.ok],status:'อนุมัติ'},'อนุมัติ '+ds.ok);
   if(ds.no)return act('setStatus',{ids:[ds.no],status:'ไม่เบิก'},'ไม่เบิก '+ds.no);
   if(t.id==='selAll'){D.bills.filter(x=>mine(x)&&x.st==='รอตรวจ').forEach(x=>sel.add(x.id));render();return}
+  if(t.id==='mbOpen')return manualBill();   // (23 Dec 26)
   if(t.id==='okSel'){const ids=[...sel];sel.clear();return act('setStatus',{ids,status:'อนุมัติ'},r=>'อนุมัติ '+r.n+' บิล')}
   if(t.id==='doCut'){
     const ids=D.bills.filter(x=>x.who===cutWho&&x.pay==='ส่วนตัว'&&x.st==='อนุมัติ'&&!x.rb&&x.d<=cutDate&&!eligibility(x)&&!ex.has(x.id)).map(x=>x.id);
