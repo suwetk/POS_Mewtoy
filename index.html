@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <!--
   POS Mewtoy หน้าบ้าน — ประวัติเวอร์ชัน (ล่าสุดก่อน)
+  v2026.12.26-a (26 Dec 26) สต๊อก › 📋 ใบเบิกจากคลัง: M4 ยิงรับของตอนเช้า (mockup_m4_receive_v2026.12.26-b)
+    · สาขา M4 เห็นเฉพาะโหมดนี้ในหน้า "รับของเข้าสต๊อก" (ซ่อน Import Excel / ยิงเพิ่มตรงๆ) · สาขาอื่นเหมือนเดิม
+    · รายการมาจากใบเบิก Store_Withdrawal ผ่าน Apps Script Store_WD (Receive.gs rcv-2026-12-26-a) · ไม่ต้องอัป pos_backend
+    · ยืนยันแล้ว: ปิดรายการในใบเบิก + Core Stock ย้าย Store → B107 · ส่งไม่ผ่านกดส่งซ้ำได้ ไม่ย้ายซ้ำ
   v2026.12.22-a (22 Dec 26) ส่งออก Sabuy: 🏦 เงินโอนเข้าธนาคาร รวมทุกสาขา (mockup_sabuy_transfer_v2026.12.22-c · Wing "ok เอาแบบนี้")
     · ตารางสัปดาห์ + คอลัมน์ "โอนเข้าบัญชีหลัก (ทุกสาขา)" + "เทียบสมุด" = ภาพรวมทั้งเดือน
     · ส่วนใหม่ระหว่าง ① กับ ②: รายวัน รวมทุกสาขา + ยอดแต่ละสาขา + ช่องกรอกยอดสมุด (จำในเครื่อง) → ✓ ตรง / ต่าง · ดูบิลรายวัน · บัญชีอื่น
@@ -535,7 +539,7 @@
         <span class="ttl">Retail POS System</span>
         <!-- เลขเวอร์ชันหน้าเว็บ — ไว้เช็กว่าเครื่องนี้โหลดไฟล์ล่าสุดแล้วหรือยัง
              (เปลี่ยนทุกครั้งที่ส่งไฟล์ใหม่) -->
-        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.22-a</span>
+        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.26-a</span>
       </div>
       <div class="flex-1"></div>
 
@@ -3230,8 +3234,32 @@
         <h2 class="font-semibold text-gray-700 mb-3">📥 รับของเข้าสต๊อก (สาขา <span id="stockReceiveBranchLabel"></span>)</h2>
 
         <div class="flex flex-wrap gap-1.5 mb-4">
+          <button id="stockModeSlipBtn" type="button" class="hidden stock-mode-btn text-xs font-semibold px-3 py-2 rounded-lg border-2 border-emerald-500 bg-emerald-50 text-emerald-700 transition">📋 ใบเบิกจากคลัง</button>
           <button id="stockModeImportBtn" type="button" class="stock-mode-btn text-xs font-semibold px-3 py-2 rounded-lg border-2 transition">📄 มีรายการอ้างอิง (Import Excel)</button>
           <button id="stockModeFreeBtn" type="button" class="stock-mode-btn text-xs font-semibold px-3 py-2 rounded-lg border-2 transition">🔫 ยิงเพิ่มตรงๆ (ไม่มีรายการ) — ใช้ตั้งยอดเริ่มต้นได้ด้วย</button>
+        </div>
+
+        <!-- (26 Dec 26) Mode C: ใบเบิกจากคลัง — M4 ยิงรับของตอนเช้า (คุยกับ Store_WD › Receive.gs ไม่ผ่านหลังบ้าน POS) -->
+        <div id="stockModeSlipPanel" class="hidden">
+          <div id="rcvHead" class="text-xs text-gray-500 mb-2"></div>
+          <div id="rcvError" class="hidden text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mb-2"></div>
+          <div id="rcvKpi" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3"></div>
+          <input id="rcvScanInput" type="text" autocomplete="off" placeholder="ยิงบาร์โค้ดของที่มาถึงร้าน..." aria-label="ยิงบาร์โค้ดของที่มาถึงร้าน"
+                 class="w-full border-2 border-emerald-300 rounded-lg px-4 py-2.5 text-base font-mono focus:outline-none focus:ring-2 focus:ring-emerald-200">
+          <div id="rcvLast" role="status" class="rounded-lg px-3 py-2 my-2 text-base bg-gray-100 text-gray-600">พร้อมยิง</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="text-gray-500 border-b"><tr>
+                <th class="py-2 text-left">บาร์โค้ด</th><th class="py-2 text-left">ชื่อสินค้า</th><th class="py-2 text-center">เบิก</th><th class="py-2 text-center">มาแล้ว</th><th class="py-2 text-left">สถานะ</th>
+              </tr></thead>
+              <tbody id="rcvRows"></tbody>
+            </table>
+          </div>
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2 bg-gray-50 rounded-lg px-4 py-3">
+            <div id="rcvSummary" class="text-sm text-gray-600"></div>
+            <button id="rcvConfirmBtn" type="button" disabled class="bg-emerald-600 text-white text-sm font-semibold px-5 py-2.5 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed hover:bg-emerald-700 transition">✅ ยืนยันรับของ</button>
+          </div>
+          <dialog id="rcvDialog" class="rounded-xl shadow-xl p-5 w-full max-w-lg"></dialog>
         </div>
 
         <!-- Mode A: Import Excel + check -->
@@ -9150,6 +9178,7 @@ function setupTabs() {
       // each time it's opened, so a transfer/receive from another device
       // (or another branch's deployment) shows up right away.
       if (target === "stock") {
+        rcvApplyMode(); rcvLoad(); // (26 Dec 26) M4 = ใบเบิกจากคลัง
         loadStockTransferHistory();
         loadStockPendingTransfers();
         loadStockOnHand();
@@ -19229,6 +19258,160 @@ function setupStockTab() {
   setupStockTransferIn();
   setupStockLocationTab();
   setupStockOnHandTab();
+  setupRcv(); // (26 Dec 26)
+}
+
+/* ================= (26 Dec 26) 📋 ใบเบิกจากคลัง — M4 ยิงรับของตอนเช้า =================
+   ข้อมูลมาจาก Store_WD (Apps Script ของ Sol_Ray / เบิกของ) › Receive.gs — ไม่แตะ pos_backend
+   ยิงแล้วเก็บในเครื่องก่อน (localStorage) กดยืนยันครั้งเดียวค่อยส่ง · ส่งไม่ผ่านกดส่งซ้ำได้ ไม่ย้ายสต็อกซ้ำ (reqId) */
+const RCV_API_URL = "https://script.google.com/macros/s/AKfycbzkkF_I-UpvsS88qyQEKDU7GHhRouqsZbPL8CdEvLjkfsnbiiE0-ngDzaKh5AOKhySeyg/exec"; // ตัวเดียวกับ wd_scan.html
+const RCV_BRANCHES = ["M4"];
+const RCV_GROUPS = { c: "⏳ ค้างจากวันก่อน", s: "🧡 Shopee ส่งจากหน้าร้าน", m: "✍️ คีย์เบิกเอง", p: "🛒 ขายหน้าร้าน", w: "🏪 ขายส่ง WS", t: "📅 รายการของวันนี้ (มาก่อนกำหนด)" };
+let rcvSlip = null, rcvDraft = null, rcvBusy = false, rcvLoadSeq = 0;
+function rcvEnabled() { return RCV_BRANCHES.indexOf(getBranchCode()) >= 0; }
+function rcvKey() { return "rcvDraft_" + getBranchCode(); }
+function rcvNewDraft(date) { return { date: date, got: {}, extras: [], sending: null }; }
+function rcvSave() { try { localStorage.setItem(rcvKey(), JSON.stringify(rcvDraft)); } catch (e) { /* เต็ม/ปิด — ใช้ในหน่วยความจำต่อได้ */ } }
+function rcvDate(iso) { const p = String(iso || "").split("-"); return p.length === 3 ? p[2] + " " + ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][Number(p[1]) - 1] + " " + p[0].slice(2) : "-"; }
+function rcvGot(id) { return (rcvDraft.got[id] || []).length; }
+function rcvName(r) { return (/^\d{8,14}$/.test(r.n) || !r.n) ? (stockProductName_(r.bc) || r.n || r.bc) : r.n; }
+
+async function rcvCall(action, extra) {
+  const res = await fetch(RCV_API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ action: action, branch: getBranchCode() }, extra || {})) });
+  const out = await res.json();
+  if (!out || out.status !== "success") throw new Error((out && out.message) || "เซิร์ฟเวอร์ไม่ตอบ");
+  return out.data;
+}
+function rcvError(msg) { const el = document.getElementById("rcvError"); el.textContent = msg || ""; el.classList.toggle("hidden", !msg); }
+function rcvMsg(t, tone) {
+  const el = document.getElementById("rcvLast"); el.textContent = t;
+  el.className = "rounded-lg px-3 py-2 my-2 text-base " + ({ g: "bg-emerald-100 text-emerald-800", y: "bg-amber-100 text-amber-800", r: "bg-red-100 text-red-700" }[tone] || "bg-gray-100 text-gray-600");
+}
+function rcvUseSlip(slip) {
+  rcvSlip = slip;
+  if (!rcvDraft) { try { rcvDraft = JSON.parse(localStorage.getItem(rcvKey()) || "null"); } catch (e) { rcvDraft = null; } }
+  if (!rcvDraft || (rcvDraft.date !== slip.today && !rcvDraft.sending)) rcvDraft = rcvNewDraft(slip.today);
+  if (!rcvDraft.sending) { // ใบเบิกอาจเปลี่ยน (แก้บิล/เครื่องอื่นรับไปแล้ว) → ที่ยิงไว้เกินย้ายไป "ไม่อยู่ในใบ" ไม่ทิ้ง
+    const byId = {}; slip.rows.forEach((r) => { byId[r.id] = r; });
+    Object.keys(rcvDraft.got).forEach((id) => {
+      const r = byId[id], room = r ? Math.max(0, r.q - r.picked) : 0;
+      rcvDraft.got[id].splice(room).forEach((bc) => { if (bc) rcvAddExtra(bc); });
+      if (!rcvDraft.got[id].length) delete rcvDraft.got[id];
+    });
+  }
+  rcvSave(); rcvRender();
+}
+async function rcvLoad() {
+  if (!rcvEnabled() || rcvBusy) return;
+  const seq = ++rcvLoadSeq; rcvError(""); document.getElementById("rcvHead").textContent = "กำลังโหลดใบเบิก...";
+  try { const s = await rcvCall("rcvGetSlip"); if (seq === rcvLoadSeq && s.branch === getBranchCode()) rcvUseSlip(s); }
+  catch (err) { if (seq === rcvLoadSeq) { document.getElementById("rcvHead").textContent = ""; rcvError("โหลดใบเบิกไม่สำเร็จ: " + err.message + " — กดรีเฟรชมุมขวาบน"); } }
+}
+function rcvAddExtra(bc) {
+  let x = rcvDraft.extras.find((e) => e.bc.toLowerCase() === bc.toLowerCase());
+  if (!x) { x = { bc: bc, n: stockProductName_(bc) || "(ไม่พบชื่อใน Product_ID)", qty: 0, from: "store" }; rcvDraft.extras.push(x); }
+  x.qty++; return x;
+}
+function rcvScan(raw) {
+  const code = String(raw || "").trim(); if (!code) return;
+  if (!rcvSlip) { rcvMsg("ยังโหลดใบเบิกไม่เสร็จ รอสักครู่", "r"); return; }
+  if (rcvBusy || rcvDraft.sending) { rcvMsg("ส่งชุดก่อนหน้าให้ผ่านก่อน (กดปุ่มส่งอีกครั้ง)", "r"); return; }
+  const lc = code.toLowerCase(), hit = rcvSlip.rows.filter((r) => String(r.bc).toLowerCase() === lc).concat(rcvSlip.rows.filter((r) => String(r.bc).toLowerCase() !== lc && (r.al || []).indexOf(code) >= 0));
+  let r = null; Object.keys(RCV_GROUPS).some((g) => (r = hit.find((x) => x.g === g && x.picked + rcvGot(x.id) < x.q)));
+  if (r) {
+    (rcvDraft.got[r.id] = rcvDraft.got[r.id] || []).push(code);
+    rcvMsg("✅ " + rcvName(r) + " — " + (r.picked + rcvGot(r.id)) + "/" + r.q + (String(r.bc).toLowerCase() !== lc ? " · บาร์โค้ดอื่นของสินค้าเดียวกัน" : ""), "g");
+  } else {
+    const x = rcvAddExtra(code);
+    rcvMsg((hit.length ? "⚠ " + rcvName(hit[0]) + " — เกินใบเบิก" : "➕ " + x.n + " — ไม่อยู่ในใบเบิก") + " (" + x.qty + ")", "y");
+  }
+  rcvSave(); rcvRender();
+}
+function rcvStatus(r) {
+  const g = rcvGot(r.id), t = r.picked + g;
+  if (t >= r.q) return g ? ["ครบ", "bg-emerald-100 text-emerald-800"] : ["รับเข้าแล้ว", "bg-emerald-100 text-emerald-800"];
+  if (t > 0) return ["ขาด " + (r.q - t), "bg-red-100 text-red-700"];
+  if (r.out) return ["คลังแจ้งของหมด", "bg-red-100 text-red-700"];
+  return rcvSlip.confirmedToday && r.g !== "t" ? ["ไม่มา · ค้างส่ง", "bg-red-100 text-red-700"] : ["ยังไม่มา", "bg-gray-100 text-gray-600"];
+}
+function rcvRender() {
+  if (!rcvSlip || !rcvDraft) return;
+  const rows = rcvSlip.rows, due = rows.filter((r) => r.g !== "t"), sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
+  const need = sum(due, (r) => r.q), got = sum(due, (r) => Math.min(r.q, r.picked + rcvGot(r.id))), ex = sum(rcvDraft.extras, (x) => x.qty), n = sum(rows, (r) => rcvGot(r.id)) + ex;
+  const lock = rcvBusy || !!rcvDraft.sending, badge = (s) => '<span class="text-xs font-semibold px-2 py-1 rounded-full whitespace-nowrap ' + s[1] + '">' + s[0] + "</span>";
+  document.getElementById("rcvHead").innerHTML = "ใบเบิกวันที่ <b>" + rcvDate(rcvSlip.slipDate) + "</b> · รับเช้าวันที่ <b>" + rcvDate(rcvSlip.today) + "</b>" + (rcvSlip.confirmedToday ? " · วันนี้ยืนยันรับแล้ว ถ้าของมาเพิ่ม ยิงต่อได้" : "");
+  document.getElementById("rcvKpi").innerHTML = [["ต้องมา", need], ["มาแล้ว", got], ["ยังไม่มา", need - got], ["เกิน / ไม่อยู่ในใบ", ex]].map((k) => '<div class="border rounded-lg px-3 py-2 text-xs text-gray-500">' + k[0] + '<div class="text-xl font-bold text-gray-800">' + k[1] + "</div></div>").join("");
+  const btn = (d, v, t, on) => '<button type="button" data-rcv="' + d + '" data-id="' + escapeHtml(v) + '" aria-label="' + (d.indexOf("+") >= 0 ? "เพิ่มจำนวน" : "ลดจำนวน") + '" class="w-7 h-7 rounded bg-gray-100 font-bold hover:bg-gray-200 disabled:opacity-30" ' + (on && !lock ? "" : "disabled") + ">" + t + "</button>";
+  const tr = (bc, name, q, minus, num, plus, st) => '<tr class="border-b last:border-b-0"><td class="py-2 pr-2"><span class="bg-slate-100 border border-slate-300 text-slate-700 font-mono text-[13px] font-semibold px-1.5 py-0.5 rounded">' + escapeHtml(bc || "ไม่มีบาร์โค้ด") + '</span></td><td class="py-2 font-medium text-gray-700">' + escapeHtml(name) + '</td><td class="py-2 text-center">' + q + '</td><td class="py-2 text-center"><span class="inline-flex items-center gap-2">' + minus + '<b class="w-5">' + num + "</b>" + plus + '</span></td><td class="py-2">' + badge(st) + "</td></tr>";
+  const head = (t, c) => '<tr class="bg-gray-50"><td colspan="5" class="py-1.5 px-2 text-xs font-bold text-gray-600">' + t + " (" + c + ")</td></tr>";
+  let html = Object.keys(RCV_GROUPS).map((g) => {
+    const a = rows.filter((r) => r.g === g && (g !== "t" || r.picked + rcvGot(r.id) > 0)); if (!a.length) return "";
+    return head(RCV_GROUPS[g], a.length) + a.map((r) => tr(r.bc, rcvName(r) + (g === "c" ? " · ใบ " + rcvDate(r.d) : ""), r.q, btn("-", r.id, "−", rcvGot(r.id) > 0), r.picked + rcvGot(r.id), btn("+", r.id, "+", r.picked + rcvGot(r.id) < r.q), rcvStatus(r))).join("");
+  }).join("");
+  if (rcvDraft.extras.length) html += head("➕ เกิน / ไม่อยู่ในใบเบิก", rcvDraft.extras.length) + rcvDraft.extras.map((x) => tr(x.bc, x.n, "-", btn("x-", x.bc, "−", true), x.qty, btn("x+", x.bc, "+", true), ["ไม่อยู่ในใบ", "bg-amber-100 text-amber-800"])).join("");
+  document.getElementById("rcvRows").innerHTML = html || '<tr><td colspan="5" class="py-6 text-center text-gray-500 text-sm">ไม่มีรายการเบิกที่ต้องรับวันนี้</td></tr>';
+  document.getElementById("rcvSummary").textContent = rcvBusy ? "กำลังบันทึก..." : rcvDraft.sending ? "ชุดก่อนหน้ายังส่งไม่สำเร็จ กดส่งอีกครั้ง (ไม่ย้ายสต็อกซ้ำ)" : n ? "รอยืนยัน " + n + " ชิ้น" : rcvSlip.confirmedToday ? "ยืนยันแล้ว" : "ยังไม่ได้ยิง";
+  const b = document.getElementById("rcvConfirmBtn"), none = !n && !rcvDraft.sending && !rcvSlip.confirmedToday && need > got;
+  b.textContent = rcvDraft.sending ? "🔁 ส่งอีกครั้ง" : none ? "วันนี้ไม่มีของมาเลย" : "✅ ยืนยันรับของ"; b.disabled = rcvBusy || !(n || rcvDraft.sending || none);
+  document.getElementById("rcvScanInput").disabled = lock;
+}
+function rcvStep(kind, id) {
+  if (rcvBusy || rcvDraft.sending) return;
+  if (kind === "x-" || kind === "x+") { const x = rcvDraft.extras.find((e) => e.bc === id); if (!x) return; x.qty += kind === "x+" ? 1 : -1; if (x.qty <= 0) rcvDraft.extras.splice(rcvDraft.extras.indexOf(x), 1); }
+  else { const r = rcvSlip.rows.find((y) => y.id === id); if (!r) return; const a = rcvDraft.got[id] = rcvDraft.got[id] || []; if (kind === "+") { if (r.picked + a.length < r.q) a.push(r.bc || ""); } else a.pop(); if (!a.length) delete rcvDraft.got[id]; }
+  rcvSave(); rcvRender();
+}
+function rcvAskConfirm() {
+  if (rcvDraft.sending) { rcvSend(); return; }
+  const n = Object.keys(rcvDraft.got).reduce((s, id) => s + rcvGot(id), 0) + rcvDraft.extras.reduce((s, x) => s + x.qty, 0);
+  const miss = rcvSlip.rows.filter((r) => r.g !== "t" && r.picked + rcvGot(r.id) < r.q), dlg = document.getElementById("rcvDialog");
+  dlg.innerHTML = '<h3 class="font-bold text-lg mb-2">' + (n ? "ยืนยันรับของ " + n + " ชิ้นเข้า " + escapeHtml(getBranchCode()) : "ยืนยันว่าวันนี้ไม่มีของมาเลย") + "</h3>" +
+    (rcvDraft.extras.length ? '<div class="font-semibold text-sm">เกินใบเบิก มาจากไหน</div><ul class="mb-3">' + rcvDraft.extras.map((x, i) => '<li class="flex items-center gap-2 py-1 text-sm"><span class="flex-1">' + escapeHtml(x.n) + " ×" + x.qty + '</span><select data-x="' + i + '" class="border rounded px-2 py-1"><option value="store"' + (x.from === "store" ? " selected" : "") + '>คลัง</option><option value="sup"' + (x.from === "sup" ? " selected" : "") + ">ซัพส่งตรง</option></select></li>").join("") + "</ul>" : "") +
+    (miss.length ? '<div class="font-semibold text-sm">ไม่มา ' + miss.length + ' รายการ → ค้างส่ง</div><ul class="list-disc pl-5 mb-3 text-sm max-h-60 overflow-y-auto">' + miss.map((r) => "<li>" + escapeHtml(rcvName(r)) + " ×" + (r.q - r.picked - rcvGot(r.id)) + (r.out ? " (คลังแจ้งหมด)" : "") + "</li>").join("") + "</ul>" : '<p class="text-sm mb-3">ของมาครบทุกรายการ</p>') +
+    '<div class="flex justify-between gap-2"><button type="button" id="rcvNo" class="border rounded-lg px-4 py-2 text-sm">กลับไปยิงต่อ</button><button type="button" id="rcvYes" class="bg-emerald-600 text-white rounded-lg px-5 py-2 text-sm font-semibold">ยืนยัน</button></div>';
+  dlg.showModal();
+  document.getElementById("rcvNo").onclick = () => dlg.close();
+  document.getElementById("rcvYes").onclick = () => {
+    dlg.querySelectorAll("[data-x]").forEach((s) => { rcvDraft.extras[Number(s.dataset.x)].from = s.value; });
+    const base = {}; rcvSlip.rows.forEach((r) => { base[r.id] = r.picked; });
+    rcvDraft.sending = {
+      reqId: getBranchCode() + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10), by: (currentStaff && currentStaff.name) || getBranchCode(), none: !n,
+      lines: Object.keys(rcvDraft.got).map((id) => { const c = {}; rcvDraft.got[id].forEach((b) => { c[b] = (c[b] || 0) + 1; }); return { id: id, base: base[id], scans: Object.keys(c).map((b) => ({ bc: b, qty: c[b] })) }; }),
+      extras: rcvDraft.extras.map((x) => ({ bc: x.bc, n: x.n, qty: x.qty, from: x.from }))
+    };
+    rcvSave(); dlg.close(); rcvSend();
+  };
+}
+async function rcvSend() {
+  if (rcvBusy) return;
+  rcvBusy = true; rcvLoadSeq++; rcvError(""); rcvRender();
+  try {
+    const slip = await rcvCall("rcvConfirm", rcvDraft.sending);
+    rcvBusy = false; rcvDraft = rcvNewDraft(slip.today); rcvUseSlip(slip); rcvMsg("บันทึกแล้ว สต็อกย้ายเข้าสาขาเรียบร้อย", "g"); showToast("รับของจากคลังเรียบร้อยแล้ว", "success");
+  } catch (err) {
+    rcvBusy = false;
+    if (String(err.message).indexOf("RCV:") === 0) { rcvDraft.sending = null; rcvError(String(err.message).slice(4)); } // ยังไม่ได้เขียนอะไร แก้แล้วส่งใหม่ได้
+    else rcvError("ส่งไม่สำเร็จ: " + err.message + " — ของที่ยิงยังอยู่ กด \"ส่งอีกครั้ง\"");
+    rcvSave(); rcvRender();
+  }
+}
+// สาขาที่ใช้ใบเบิก (M4): เห็นเฉพาะโหมดใบเบิก · สาขาอื่น: เหมือนเดิม 2 ปุ่ม
+let rcvModeBranch = null;
+function rcvApplyMode() {
+  const on = rcvEnabled(), b = getBranchCode();
+  document.getElementById("stockModeSlipBtn").classList.toggle("hidden", !on);
+  document.getElementById("stockModeImportBtn").classList.toggle("hidden", on);
+  document.getElementById("stockModeFreeBtn").classList.toggle("hidden", on);
+  if (rcvModeBranch !== b) { rcvModeBranch = b; rcvSlip = null; rcvDraft = null; ["rcvRows", "rcvKpi"].forEach((i) => { document.getElementById(i).innerHTML = ""; }); }
+  setStockReceiveMode(on ? "slip" : (stockReceiveMode === "slip" ? "import" : stockReceiveMode));
+}
+function setupRcv() {
+  document.getElementById("stockModeSlipBtn").addEventListener("click", rcvLoad);
+  const input = document.getElementById("rcvScanInput");
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); rcvScan(input.value); input.value = ""; input.focus(); } });
+  document.getElementById("rcvRows").addEventListener("click", (e) => { const b = e.target.closest("[data-rcv]"); if (b) rcvStep(b.dataset.rcv, b.dataset.id); });
+  document.getElementById("rcvConfirmBtn").addEventListener("click", rcvAskConfirm);
+  rcvApplyMode();
 }
 
 /* ---------------- สต๊อก: สลับหน้าจอย่อย (5 มุมมอง) ---------------- */
@@ -19257,6 +19440,7 @@ function setupStockViewTabs() {
     btn.addEventListener("click", () => switchStockView(btn.getAttribute("data-stock-view")));
   });
   document.getElementById("stockRefreshAllBtn").addEventListener("click", () => {
+    rcvApplyMode(); rcvLoad(); // (26 Dec 26)
     loadStockTransferHistory();
     loadStockPendingTransfers();
     loadStockOnHand();
@@ -19268,7 +19452,7 @@ function setupStockViewTabs() {
 
 function setStockReceiveMode(mode) {
   stockReceiveMode = mode;
-  const importActive = mode === "import";
+  const importActive = mode === "import", slipActive = mode === "slip"; // (26 Dec 26) + slip = ใบเบิกจากคลัง (M4)
   document.getElementById("stockModeImportBtn").className =
     "stock-mode-btn text-xs font-semibold px-3 py-2 rounded-lg border-2 transition " +
     (importActive ? "border-emerald-500 bg-emerald-50 text-emerald-700" : "border-gray-200 text-gray-600");
@@ -19276,7 +19460,10 @@ function setStockReceiveMode(mode) {
     "stock-mode-btn text-xs font-semibold px-3 py-2 rounded-lg border-2 transition " +
     (!importActive ? "border-emerald-500 bg-emerald-50 text-emerald-700" : "border-gray-200 text-gray-600");
   document.getElementById("stockModeImportPanel").classList.toggle("hidden", !importActive);
-  document.getElementById("stockModeFreePanel").classList.toggle("hidden", importActive);
+  document.getElementById("stockModeFreePanel").classList.toggle("hidden", importActive || slipActive);
+  document.getElementById("stockModeSlipPanel").classList.toggle("hidden", !slipActive);
+  document.getElementById("stockModeImportBtn").classList.toggle("hidden", slipActive);
+  document.getElementById("stockModeFreeBtn").classList.toggle("hidden", slipActive);
 }
 
 function setupStockReceiveMode() {
