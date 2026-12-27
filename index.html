@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <!--
   POS Mewtoy หน้าบ้าน — ประวัติเวอร์ชัน (ล่าสุดก่อน)
+  v2026.12.27-a (27 Dec 26) 📦 ฝากไว้ก่อน — จ่ายแล้ว ยังไม่รับของ (mockup_hold_pickup_v2026.12.25-a) · ต้องอัป pos_backend 2026-12-27-a-hold
+    · หน้าขาย: ปุ่มที่ 3 "📦 ฝากไว้ก่อน" (บังคับชื่อ+เบอร์ · เก็บไว้ที่/นัดรับ ไม่บังคับ) → บันทึกแล้วพิมพ์ใบฝากของ 1 ใบ (มีบาร์โค้ดเลขบิล)
+    · 🚚 จัดส่ง › 📦 รอรับที่ร้าน / ✓ รับไปแล้ว — เก่าสุดอยู่บน · เกิน 14 วันแดง · ✅ มารับแล้ว / 🚚 เปลี่ยนเป็นส่ง / 🖨️ ใบฝาก
+    · ยิงเลขบิลในช่องสแกนหน้าขาย = เปิดหน้าให้ของ · เลือกลูกค้าที่มีของฝาก = แถบม่วงเตือน · รับทั้งบิล สาขาไหนก็กดได้
+    · Transactions ป้าย 📦 ฝาก · รอรับ / ✓ รับแล้ว · Report การ์ดของฝาก · บิลบนมือถือ (mpos) ยังไม่มีปุ่มฝาก
   v2026.12.26-a (26 Dec 26) สต๊อก › 📋 ใบเบิกจากคลัง: M4 ยิงรับของตอนเช้า (mockup_m4_receive_v2026.12.26-b)
     · สาขา M4 เห็นเฉพาะโหมดนี้ในหน้า "รับของเข้าสต๊อก" (ซ่อน Import Excel / ยิงเพิ่มตรงๆ) · สาขาอื่นเหมือนเดิม
     · รายการมาจากใบเบิก Store_Withdrawal ผ่าน Apps Script Store_WD (Receive.gs rcv-2026-12-26-a) · ไม่ต้องอัป pos_backend
@@ -539,7 +544,7 @@
         <span class="ttl">Retail POS System</span>
         <!-- เลขเวอร์ชันหน้าเว็บ — ไว้เช็กว่าเครื่องนี้โหลดไฟล์ล่าสุดแล้วหรือยัง
              (เปลี่ยนทุกครั้งที่ส่งไฟล์ใหม่) -->
-        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.26-a</span>
+        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.27-a</span>
       </div>
       <div class="flex-1"></div>
 
@@ -972,7 +977,7 @@
         <h2 class="font-semibold text-gray-700 mb-2">ลูกค้า &amp; การจัดส่ง (ไม่บังคับ)</h2>
 
         <!-- วิธีรับสินค้า -->
-        <div class="grid grid-cols-2 gap-2 mb-3" id="deliveryMethodGrid">
+        <div class="grid grid-cols-3 gap-2 mb-3" id="deliveryMethodGrid">
           <button data-delivery="pickup" type="button"
                   class="delivery-method-btn border-2 rounded-lg py-2 text-sm font-medium transition">
             <i class="fa-solid fa-store mr-1"></i> รับหน้าร้าน
@@ -981,6 +986,21 @@
                   class="delivery-method-btn border-2 rounded-lg py-2 text-sm font-medium transition">
             <i class="fa-solid fa-truck mr-1"></i> จัดส่ง
           </button>
+          <!-- v2026.12.27-a 📦 ฝากไว้ก่อน (จ่ายแล้ว ยังไม่รับของ) -->
+          <button data-delivery="hold" type="button"
+                  class="delivery-method-btn border-2 rounded-lg py-2 text-sm font-medium transition">
+            📦 ฝากไว้ก่อน
+          </button>
+        </div>
+        <div id="holdFields" class="hidden mb-3 rounded-lg border-2 border-violet-200 bg-violet-50 p-2.5 text-xs">
+          <div class="font-bold text-violet-800">📦 ฝากไว้ก่อน — จ่ายแล้ว ลูกค้ายังไม่รับของ</div>
+          <div class="text-violet-700 mb-2">ต้องมีชื่อ + เบอร์ลูกค้า · บันทึกแล้วพิมพ์ใบฝากของให้ลูกค้า · ดูของฝากที่ 🚚 จัดส่ง › 📦 รอรับที่ร้าน</div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="font-bold text-gray-600">เก็บไว้ที่ (ไม่บังคับ)
+              <input id="holdPlaceInput" type="text" placeholder="เช่น ชั้นหลังเคาน์เตอร์" class="mt-1 w-full border rounded-lg px-2 py-1.5 text-sm font-normal bg-white"></label>
+            <label class="font-bold text-gray-600">นัดรับ (ไม่บังคับ)
+              <input id="holdApptInput" type="date" class="mt-1 w-full border rounded-lg px-2 py-1.5 text-sm font-normal bg-white"></label>
+          </div>
         </div>
 
         <!-- รหัสลูกค้า: พิมพ์/สแกนรหัส หรือเบอร์โทร หรือชื่อ Facebook/LINE
@@ -1002,6 +1022,8 @@
           <i class="fa-solid fa-triangle-exclamation mr-1"></i> ไม่พบรหัสนี้ — กรอกชื่อ/ที่อยู่เองด้านล่างได้เลย
           <button type="button" class="qa-hint-btn qa-cust-btn" data-target="sale"><i class="fa-solid fa-user-plus"></i> เพิ่มลูกค้าใหม่</button>
         </p>
+        <!-- v2026.12.27-a ลูกค้านี้มีของฝากรอรับ -->
+        <div id="holdCustBanner" class="hidden mb-2 rounded-lg border-2 border-violet-300 bg-violet-100 text-violet-900 px-3 py-2 text-xs"></div>
 
         <!-- Pull this customer's existing pre-orders into THIS cart, as "Rec"
              (รับของจอง) rows (2026-09 — matches the approved cart row-type
@@ -1124,6 +1146,9 @@
           <button type="button" data-ship-view="wait" class="ship-view-btn text-sm px-3.5 py-1.5 rounded-full border font-semibold">⏳ รอจัดส่ง <span id="shipCntWait" class="font-extrabold"></span></button>
           <button type="button" data-ship-view="track" class="ship-view-btn text-sm px-3.5 py-1.5 rounded-full border font-semibold">🔢 รอเลขพัสดุ <span id="shipCntTrack" class="font-extrabold"></span></button>
           <button type="button" data-ship-view="done" class="ship-view-btn text-sm px-3.5 py-1.5 rounded-full border font-semibold">✅ ส่งแล้ว</button>
+          <span class="w-px bg-gray-200 mx-1"></span>
+          <button type="button" data-ship-view="hold" class="ship-view-btn text-sm px-3.5 py-1.5 rounded-full border font-semibold">📦 รอรับที่ร้าน <span id="shipCntHold" class="font-extrabold"></span></button>
+          <button type="button" data-ship-view="holddone" class="ship-view-btn text-sm px-3.5 py-1.5 rounded-full border font-semibold">✓ รับไปแล้ว</button>
         </div>
         <button id="webOrderOpenBtn" type="button" class="ml-auto text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white" title="คัดลอกหน้าออเดอร์ LnwShop มาวาง → สร้างบิลสาขา Website">📥 วางออเดอร์เว็บ</button>
         <button id="shipReloadBtn" type="button" class=" text-xs text-gray-500 hover:text-gray-800 px-2 py-1"><i class="fa-solid fa-rotate-right"></i> โหลดใหม่</button>
@@ -1137,7 +1162,7 @@
         <label class="text-xs font-bold text-gray-500 flex-1 min-w-[200px]">ค้นหา<br>
           <input id="shipSearchInput" type="text" placeholder="ชื่อ / เบอร์ / เลขบิล / เลขพัสดุ" class="mt-1 w-full border rounded-lg px-2 py-1.5 text-sm font-normal text-gray-800"></label>
         <div id="shipDoneDates" class="hidden flex gap-2 items-end">
-          <label class="text-xs font-bold text-gray-500">ส่งวันที่<br><input id="shipDateFrom" type="date" class="mt-1 border rounded-lg px-2 py-1.5 text-sm font-normal"></label>
+          <label class="text-xs font-bold text-gray-500"><span id="shipDateLbl">ส่งวันที่</span><br><input id="shipDateFrom" type="date" class="mt-1 border rounded-lg px-2 py-1.5 text-sm font-normal"></label>
           <label class="text-xs font-bold text-gray-500">ถึง<br><input id="shipDateTo" type="date" class="mt-1 border rounded-lg px-2 py-1.5 text-sm font-normal"></label>
         </div>
       </div>
@@ -4096,6 +4121,17 @@
           <div class="border rounded-lg px-3 py-2"><div class="text-xs text-gray-500">ค้าง <span id="reportShipOverdueDays">3</span> วันขึ้นไป</div><div id="reportShipOverdue" class="text-xl font-bold tabular-nums text-red-700">0</div></div>
           <div class="border rounded-lg px-3 py-2"><div class="text-xs text-gray-500">รอเลขพัสดุ</div><div id="reportShipTrack" class="text-xl font-bold tabular-nums text-amber-700">0</div></div>
         </div>
+        <!-- v2026.12.27-a 📦 ของฝาก (จ่ายแล้ว ยังไม่รับ) -->
+        <div id="reportHoldRow" class="hidden mt-2">
+          <div class="flex items-center justify-between gap-2"><div class="text-xs font-bold text-violet-800">📦 ของฝากไว้ก่อน (สาขานี้)</div>
+            <button id="reportHoldOpenBtn" type="button" class="text-xs bg-violet-50 hover:bg-violet-100 text-violet-700 font-semibold px-3 py-1 rounded-lg">เปิด 📦 รอรับที่ร้าน →</button></div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-1 text-sm">
+            <div class="border border-violet-200 rounded-lg px-3 py-2"><div class="text-xs text-gray-500">รอรับ</div><div id="reportHoldWaiting" class="text-xl font-bold tabular-nums text-violet-800">0</div></div>
+            <div class="border border-violet-200 rounded-lg px-3 py-2"><div class="text-xs text-gray-500">เกิน <span id="reportHoldOverdueDays">14</span> วัน</div><div id="reportHoldOverdue" class="text-xl font-bold tabular-nums text-red-700">0</div></div>
+            <div class="border border-violet-200 rounded-lg px-3 py-2"><div class="text-xs text-gray-500">ฝากวันนี้</div><div id="reportHoldToday" class="text-xl font-bold tabular-nums">0</div></div>
+            <div class="border border-violet-200 rounded-lg px-3 py-2"><div class="text-xs text-gray-500">รับไปวันนี้</div><div id="reportHoldPicked" class="text-xl font-bold tabular-nums text-emerald-700">0</div></div>
+          </div>
+        </div>
       </div>
 
       <!-- v2026.11.19-a: ติดตามของจอง (summary.poFollow — backend 2026-11-19-a-pofollow) -->
@@ -4729,6 +4765,49 @@
 </div>
 
 <!-- ===== 🚚 จัดส่ง: แก้ผู้รับ / Remark ===== -->
+<!-- ===== v2026.12.27-a 📦 ให้ของฝาก ===== -->
+<div id="holdPickModal" class="fixed inset-0 bg-black/50 z-[116] hidden flex items-center justify-center p-4">
+  <div class="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[92vh] overflow-y-auto">
+    <div class="flex items-center justify-between px-5 py-3 border-b">
+      <h3 class="font-semibold text-gray-800 text-lg">📦 ลูกค้ามารับของฝาก</h3>
+      <button id="holdPickCloseBtn" type="button" class="text-gray-400 hover:text-gray-600 text-xl"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="px-5 py-4 flex flex-col gap-2 text-sm">
+      <div id="holdPickCust"></div>
+      <div class="text-[11px] text-gray-500">ติ๊กบิลที่ให้ของวันนี้ (รับทั้งบิล) · เช็กของตามรายการก่อนส่งให้ลูกค้า</div>
+      <div id="holdPickList" class="flex flex-col gap-2"></div>
+      <div class="text-xs font-bold text-gray-600 mt-1">ใครมารับ</div>
+      <div class="flex gap-2">
+        <button type="button" data-by="self" class="hold-pick-by border-2 rounded-lg px-3 py-1.5 text-sm">🙋 ลูกค้าเอง</button>
+        <button type="button" data-by="proxy" class="hold-pick-by border-2 rounded-lg px-3 py-1.5 text-sm">👥 คนรับแทน</button>
+      </div>
+      <label id="holdPickProxyWrap" class="hidden text-xs font-bold text-gray-600">ชื่อคนรับแทน<input id="holdPickProxyName" type="text" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal"></label>
+      <label class="text-xs font-bold text-gray-600">หมายเหตุ (ไม่บังคับ)<input id="holdPickNote" type="text" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal"></label>
+      <p id="holdPickError" class="hidden text-sm text-red-600"></p>
+    </div>
+    <div class="flex justify-end gap-2 px-5 py-3 border-t">
+      <button id="holdPickCancelBtn" type="button" class="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-sm font-semibold">ยกเลิก</button>
+      <button id="holdPickOkBtn" type="button" class="px-4 py-2 rounded-lg bg-violet-700 hover:bg-violet-800 disabled:opacity-40 text-white text-sm font-semibold">✅ ให้ของแล้ว</button>
+    </div>
+  </div>
+</div>
+<!-- ===== v2026.12.27-a 🖨️ ใบฝากของ ===== -->
+<div id="holdSlipModal" class="fixed inset-0 bg-black/50 z-[117] hidden flex items-center justify-center p-4">
+  <div class="bg-white rounded-xl shadow-xl w-full max-w-sm max-h-[92vh] overflow-y-auto">
+    <div class="flex items-center justify-between px-5 py-3 border-b">
+      <h3 class="font-semibold text-gray-800 text-lg">🖨️ ใบฝากของ</h3>
+      <button id="holdSlipCloseBtn" type="button" class="text-gray-400 hover:text-gray-600 text-xl"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="px-5 py-4 bg-gray-50">
+      <div id="holdSlipPaper" style="width:72mm;max-width:100%;margin:0 auto;background:#fff;color:#000;padding:4mm;font-family:Sarabun,Tahoma,sans-serif;border:1px solid #ddd"></div>
+    </div>
+    <div class="flex justify-end gap-2 px-5 py-3 border-t">
+      <button id="holdSlipCloseBtn2" type="button" class="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-sm font-semibold">ปิด</button>
+      <button id="holdSlipPrintBtn" type="button" class="px-4 py-2 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-sm font-semibold">🖨️ พิมพ์</button>
+    </div>
+  </div>
+</div>
+
 <div id="shipInfoModal" class="fixed inset-0 bg-black/50 z-[115] hidden flex items-center justify-center p-4">
   <div class="bg-white rounded-xl shadow-xl w-full max-w-md">
     <div class="flex items-center justify-between px-5 py-3 border-b">
@@ -5316,7 +5395,7 @@ let nextCartRowId = 1; // cart rows are keyed by this stable id, NOT barcode —
 // "Rec" row's real barcode can collide with a plain item someone also scans
 // normally in the same bill, and two rows must never share one lookup key.
 let oneBillPickupState = null; // transient state while oneBillPickupModal (now "pull customer's pre-orders into this cart as Rec rows") is open
-let deliveryMethod = "pickup"; // "pickup" | "delivery"
+let deliveryMethod = "pickup"; // "pickup" | "delivery" | "hold" (v2026.12.27-a ฝากไว้ก่อน)
 let activeMethods = new Set(); // nothing pre-selected — cashier picks a method themselves (per Wing, 2026-09: defaulting to cash meant an extra step to un-pick it when paying by transfer instead)
 
 // Bank accounts / card templates (2026-10, per Wing) — see the backend's
@@ -6153,6 +6232,13 @@ function handleScan(rawValue) {
 
   // 1) Exact barcode match (this is how a hardware scanner resolves).
   let product = findByBarcodeExact(value);
+
+  // v2026.12.27-a ยิง/พิมพ์เลขบิล (เช่น M1-20261227-0003 จากใบฝากของ) → เปิดหน้าให้ของฝาก
+  if (!product && HOLD_TX_RE_.test(value)) {
+    input.value = "";
+    holdScanTx_(value);
+    return;
+  }
 
   // 2) Fallback: if it's not a barcode, try a name search match.
   if (!product) {
@@ -7049,6 +7135,8 @@ function setupDeliveryButtons() {
 }
 
 function renderDeliveryButtons() {
+  const hf = document.getElementById("holdFields");
+  if (hf) hf.classList.toggle("hidden", deliveryMethod !== "hold");
   document.querySelectorAll(".delivery-method-btn").forEach((btn) => {
     const method = btn.getAttribute("data-delivery");
     if (method === deliveryMethod) {
@@ -7066,6 +7154,7 @@ function renderDeliveryButtons() {
 // Used both when the code field is emptied out and as a shared helper
 // for the empty-code branch of lookupCustomerCode() below.
 function clearCustomerAutofill() {
+  if (typeof hideHoldCustBanner_ === "function") hideHoldCustBanner_();
   document.getElementById("customerNameInput").value = "";
   document.getElementById("customerPhoneInput").value = "";
   document.getElementById("customerAddressInput").value = "";
@@ -7103,6 +7192,7 @@ function lookupCustomerCode() {
     nameInput.value = customer.name || "";
     phoneInput.value = customer.phone || "";
     addressInput.value = customer.address || "";
+    try { checkHoldCustBanner_(); } catch (e) { /* v2026.12.27-a */ }
   } else {
     // Unknown code/phone/name — leave whatever the cashier already typed
     // alone (walk-in customer) and just flag that no match was found.
@@ -7613,6 +7703,7 @@ function setupCustomerSection() {
 
 function resetCustomerSection() {
   deliveryMethod = "pickup";
+  resetHoldFields_();
   document.getElementById("customerCodeInput").value = "";
   document.getElementById("customerNameInput").value = "";
   document.getElementById("customerPhoneInput").value = "";
@@ -7805,6 +7896,7 @@ function buildPayload(overrides) {
     customerPhone: document.getElementById("customerPhoneInput").value.trim(),
     customerAddress: document.getElementById("customerAddressInput").value.trim(),
     deliveryMethod: deliveryMethod,
+    holdNote: deliveryMethod === "hold" ? holdNoteFromForm_() : "", // v2026.12.27-a
     remark: document.getElementById("billRemarkInput").value.trim()
   };
 
@@ -7894,6 +7986,7 @@ function buildOneBillPayload() {
     customerPhone: document.getElementById("customerPhoneInput").value.trim(),
     customerAddress: document.getElementById("customerAddressInput").value.trim(),
     deliveryMethod: deliveryMethod,
+    holdNote: deliveryMethod === "hold" ? holdNoteFromForm_() : "", // v2026.12.27-a
     deliveryFee: 0,
     remark: document.getElementById("billRemarkInput").value.trim()
   };
@@ -7951,6 +8044,16 @@ async function submitTransaction() {
     return;
   }
 
+  // v2026.12.27-a 📦 ฝากไว้ก่อน → ต้องมีชื่อ + เบอร์ (ไว้หาตอนลูกค้ามารับ)
+  if (deliveryMethod === "hold") {
+    const hn = document.getElementById("customerNameInput"), hp = document.getElementById("customerPhoneInput");
+    if (!hn.value.trim() || shipDigits_(hp.value).length < 9) {
+      showToast("📦 ฝากไว้ก่อน ต้องใส่ชื่อและเบอร์โทรลูกค้า", "error");
+      (hn.value.trim() ? hp : hn).focus();
+      return;
+    }
+  }
+
   // 🚚 จัดส่งแต่ยังไม่มีที่อยู่ → ถามก่อน (แก้ทีหลังได้ที่หน้า 🚚 จัดส่ง)
   if (deliveryMethod === "delivery" && !document.getElementById("customerAddressInput").value.trim()) {
     if (!confirm("บิลนี้เลือก 🚚 จัดส่ง แต่ยังไม่มีที่อยู่จัดส่ง\n\nบันทึกไปก่อนแล้วเติมที่อยู่ทีหลังที่หน้า 🚚 จัดส่ง ได้ — บันทึกเลยไหม?")) return;
@@ -7989,6 +8092,7 @@ async function submitTransaction() {
   // cart stays byte-for-byte what it always was.
   const isOneBillCheckout = cart.some((i) => i.type === "pre" || (i.type === "rec" && i.lineId));
   const payload = isOneBillCheckout ? buildOneBillPayload() : buildPayload();
+  const holdTotalSnap = payload.deliveryMethod === "hold" ? calculateGrandTotal() : 0; // v2026.12.27-a ใบฝากของ
 
   try {
     // NOTE: Content-Type is deliberately "text/plain" (not "application/json").
@@ -8020,6 +8124,17 @@ async function submitTransaction() {
         .catch((e) => showToast("บันทึกบิลแล้ว แต่จับคู่ค่าส่งไม่สำเร็จ: " + e.message + " — ไปที่ 🚚 จัดส่ง กด 🔗 ที่บิล " + newTx, "error"));
     } else if (payload.deliveryMethod === "delivery" && result.transactionId) {
       try { showShipAfterSave_(result.transactionId, payload, cart.map((i) => ({ name: i.name, qty: i.qty, barcode: i.barcode }))); } catch (e) { console.warn(e); }
+    } else if (payload.deliveryMethod === "hold" && result.transactionId) {
+      // v2026.12.27-a 📦 ฝากไว้ก่อน → ใบฝากของ 1 ใบ ให้ลูกค้า
+      try {
+        holdInvalidate_();
+        openHoldSlip_({
+          tx: result.transactionId, branch: getBranchCode(), at: new Date().toISOString(), cashier: currentStaff ? currentStaff.name : "",
+          name: payload.customerName, phone: payload.customerPhone, code: payload.customerCode,
+          items: cart.filter((i) => SHIP_FEE_BARCODES.indexOf(String(i.barcode)) === -1).map((i) => ({ name: i.name, qty: i.qty })),
+          total: holdTotalSnap, due: 0, note: payload.holdNote || ""
+        });
+      } catch (e) { console.warn(e); }
     }
     billSaving = false;
     resetPOSForNextSale(submittedRowIds);
@@ -8123,6 +8238,8 @@ function captureCurrentIntoSnapshot() {
     customerAddress: document.getElementById("customerAddressInput").value,
     billRemark: document.getElementById("billRemarkInput").value,
     deliveryMethod: deliveryMethod,
+    holdPlace: document.getElementById("holdPlaceInput").value, // v2026.12.27-a
+    holdAppt: document.getElementById("holdApptInput").value,
     activeMethods: new Set(activeMethods),
     splitAmounts: {
       cash: getSplitRawValue_("cash"),
@@ -8149,6 +8266,9 @@ function restoreSnapshotToLive(snap) {
   document.getElementById("billRemarkInput").value = snap.billRemark || "";
   document.getElementById("customerNotFoundHint").classList.add("hidden");
   deliveryMethod = snap.deliveryMethod || "pickup";
+  document.getElementById("holdPlaceInput").value = snap.holdPlace || "";
+  document.getElementById("holdApptInput").value = snap.holdAppt || "";
+  hideHoldCustBanner_();
   renderDeliveryButtons();
   activeMethods = new Set(snap.activeMethods || []);
   selectedSaleBankAccountId = snap.bankAccountId || "";
@@ -8378,7 +8498,7 @@ function startEditingBill(transactionId) {
   document.getElementById("customerAddressInput").value = bill.customerAddress || "";
   document.getElementById("billRemarkInput").value = bill.remark || "";
   document.getElementById("customerNotFoundHint").classList.add("hidden");
-  deliveryMethod = bill.deliveryMethod === "delivery" ? "delivery" : "pickup";
+  deliveryMethod = bill.deliveryMethod === "delivery" || bill.deliveryMethod === "hold" ? bill.deliveryMethod : "pickup"; // v2026.12.27-a
   renderDeliveryButtons();
 
   // The split-cash input represents "cash RECEIVED", not "cash applied"
@@ -10070,7 +10190,7 @@ function saleBillCardHtml_(bill, showBranch) {
   const time = bill.timestamp
     ? new Date(bill.timestamp).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })
     : "";
-  const deliveryLabel = bill.deliveryMethod === "delivery" ? "จัดส่ง" : "รับหน้าร้าน";
+  const deliveryLabel = bill.deliveryMethod === "delivery" ? "จัดส่ง" : (bill.deliveryMethod === "hold" || bill.isHold) ? "📦 ฝากไว้ก่อน" : "รับหน้าร้าน";
 
   const itemRows = (bill.items || [])
     .map((item) => {
@@ -11171,6 +11291,9 @@ function renderReportBillsTable_() {
             ${n > 1 ? `<div class="text-orange-700 font-semibold leading-tight" style="font-size:.72em">${n} รายการ</div>` : ""}
             ${hasRec ? `<div class="text-pink-600 font-semibold leading-tight" style="font-size:.72em">📦 รับของจอง</div>` : ""}
             ${b.deliveryMethod === "delivery" ? `<div class="text-orange-600 font-semibold leading-tight" style="font-size:.72em">🚚 จัดส่ง</div>` : ""}
+            ${b.deliveryMethod === "hold" || b.isHold ? (b.shipStatus === "รับแล้ว"
+              ? `<div class="text-emerald-700 font-semibold leading-tight" style="font-size:.72em" title="${escapeHtml(b.shipRemark || "")}">✓ รับแล้ว ${escapeHtml(holdFmtD_(b.shippedAt))}${b.shippedBy ? " · " + escapeHtml(b.shippedBy) : ""}</div>`
+              : `<div class="text-violet-700 font-semibold leading-tight" style="font-size:.72em" title="${escapeHtml(b.shipRemark || "")}">📦 ฝาก · รอรับ</div>`) : ""}
             ${b.remark ? `<div class="text-amber-700 leading-tight truncate" style="font-size:.72em">📝 ${escapeHtml(b.remark)}</div>` : ""}
           </td>
           ${itemCell}
@@ -24260,6 +24383,335 @@ function setupShippingTab() {
   document.getElementById("shipAfterSaveImgBtn").addEventListener("click", () => { if (shipAfterSaveLabel) openShipImg_(shipAfterSaveLabel); });
   const rb = document.getElementById("reportShipOpenBtn");
   if (rb) rb.addEventListener("click", () => openShippingTab_("wait"));
+  const rh = document.getElementById("reportHoldOpenBtn");
+  if (rh) rh.addEventListener("click", () => openShippingTab_("hold"));
+  setupHold_(); // v2026.12.27-a
+}
+
+
+/* =================================================================
+   📦 ฝากไว้ก่อน — จ่ายแล้ว ยังไม่รับของ (v2026.12.27-a · mockup_hold_pickup_v2026.12.25-a)
+   บิลใช้ Delivery Method = "hold" · Ship Status รอรับที่ร้าน → รับแล้ว (backend 2026-12-27-a-hold)
+   หาเจอ 3 ทาง: ยิง/พิมพ์เลขบิลในช่องสแกนหน้าขาย · แถบม่วงตอนเลือกลูกค้าที่มีของฝาก · 🚚 จัดส่ง › 📦 รอรับที่ร้าน
+   ค่าเริ่มต้นที่ใช้ (ยังไม่ได้ตอบใน mockup): ใบฝาก 1 ใบ · รับทั้งบิล · เตือนเกิน 14 วัน · สาขาไหนก็กดรับได้
+   ================================================================= */
+const HOLD_OVERDUE_DAYS_UI = 14;
+const HOLD_MON_ = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+let holdCache_ = { at: 0, rows: null, promise: null };
+let holdPickCtx_ = null;   // { rows, checked:Set }
+let holdPickBy_ = "self";
+let holdSlipData_ = null;
+
+// "2026-12-27" / ISO → "27 Dec 26"
+function holdFmtD_(v) {
+  if (!v) return "";
+  let d;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(v))) { const p = String(v).split("-"); d = new Date(+p[0], +p[1] - 1, +p[2]); }
+  else d = new Date(v);
+  if (isNaN(d)) return String(v);
+  return String(d.getDate()).padStart(2, "0") + " " + HOLD_MON_[d.getMonth()] + " " + String(d.getFullYear()).slice(-2);
+}
+function holdFmtDT_(v) {
+  if (!v) return "";
+  const d = new Date(v);
+  if (isNaN(d)) return String(v);
+  return holdFmtD_(d) + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+}
+
+function holdNoteFromForm_() {
+  const place = (document.getElementById("holdPlaceInput").value || "").trim();
+  const appt = (document.getElementById("holdApptInput").value || "").trim();
+  return [place ? "เก็บไว้ที่: " + place : "", appt ? "นัดรับ: " + holdFmtD_(appt) : ""].filter(Boolean).join(" · ");
+}
+function resetHoldFields_() {
+  const a = document.getElementById("holdPlaceInput"), b = document.getElementById("holdApptInput");
+  if (a) a.value = ""; if (b) b.value = "";
+  hideHoldCustBanner_();
+}
+
+/* ---------- ดึงรายการของฝากรอรับ (ทุกสาขา) เก็บไว้ 60 วิ ---------- */
+function holdInvalidate_() { holdCache_ = { at: 0, rows: null, promise: null }; }
+async function holdFetchRows_(force) {
+  if (!force && holdCache_.rows && Date.now() - holdCache_.at < 60000) return holdCache_.rows;
+  if (!force && holdCache_.promise) return holdCache_.promise;
+  holdCache_.promise = shipPost_({ action: "getShippingQueue", view: "hold", branchFilter: "all" })
+    .then((res) => { holdCache_ = { at: Date.now(), rows: res.rows || [], promise: null }; return holdCache_.rows; })
+    .catch((e) => { holdCache_.promise = null; throw e; });
+  return holdCache_.promise;
+}
+function holdRowsForCustomer_(rows, code, phone) {
+  const c = String(code || "").trim().toLowerCase();
+  const p = shipDigits_(phone).slice(-9);
+  return (rows || []).filter((r) =>
+    (c && String(r.customerCode || "").trim().toLowerCase() === c) ||
+    (p.length >= 9 && shipDigits_(r.customerPhone).slice(-9) === p));
+}
+
+/* ---------- หน้าขาย: แถบม่วง "ลูกค้านี้มีของฝากรอรับ" ---------- */
+function hideHoldCustBanner_() {
+  const b = document.getElementById("holdCustBanner");
+  if (b) { b.classList.add("hidden"); b.innerHTML = ""; }
+}
+async function checkHoldCustBanner_() {
+  const code = document.getElementById("customerCodeInput").value.trim();
+  const phone = document.getElementById("customerPhoneInput").value.trim();
+  if (!code && shipDigits_(phone).length < 9) { hideHoldCustBanner_(); return; }
+  let rows;
+  try { rows = await holdFetchRows_(false); } catch (e) { return; } // backend เก่า/เน็ตหลุด → เงียบไว้
+  // ลูกค้าเปลี่ยนระหว่างรอ → ไม่แสดงของคนเก่า
+  if (document.getElementById("customerCodeInput").value.trim() !== code) return;
+  const mine = holdRowsForCustomer_(rows, code, phone);
+  const b = document.getElementById("holdCustBanner");
+  if (!b) return;
+  if (!mine.length) { hideHoldCustBanner_(); return; }
+  const pcs = mine.reduce((s, r) => s + shipItemsForLabel_(r).reduce((a, it) => a + (Number(it.qty) || 0), 0), 0);
+  const old = mine.reduce((m, r) => Math.max(m, r.daysWaiting || 0), 0);
+  b.innerHTML = `<div class="flex items-center gap-2 flex-wrap">
+      <span class="font-bold">📦 ลูกค้านี้มีของฝากรอรับ ${mine.length} บิล · ${pcs} ชิ้น</span>
+      <span class="text-[11px] ${old >= HOLD_OVERDUE_DAYS_UI ? "text-red-700 font-bold" : "text-violet-700"}">นานสุด ${old} วัน</span>
+      <button type="button" id="holdCustBannerBtn" class="ml-auto text-xs font-semibold px-3 py-1 rounded-lg bg-violet-700 hover:bg-violet-800 text-white">ดู / ให้ของ</button>
+    </div>
+    <div class="text-[11px] text-violet-700 mt-0.5">${mine.map((r) => escapeHtml(r.transactionId)).join(", ")}</div>`;
+  b.classList.remove("hidden");
+  document.getElementById("holdCustBannerBtn").onclick = () => openHoldPickup_(mine, mine.map((r) => r.transactionId));
+}
+
+/* ---------- ช่องสแกนหน้าขาย: ยิงเลขบิล → เปิดหน้าให้ของ ---------- */
+const HOLD_TX_RE_ = /^[A-Za-z][A-Za-z0-9]*-\d{8}-\d{4}$/;
+async function holdScanTx_(tx) {
+  showToast("กำลังหาบิลฝาก " + tx + " …", "success");
+  let rows;
+  try { rows = await holdFetchRows_(true); }
+  catch (e) { showToast("โหลดของฝากไม่สำเร็จ: " + e.message, "error"); return; }
+  const r = rows.find((x) => String(x.transactionId).toUpperCase() === tx.toUpperCase());
+  if (!r) { showToast("ไม่พบ " + tx + " ในของฝากรอรับ — อาจรับไปแล้ว หรือไม่ใช่บิลฝากไว้ก่อน", "error"); return; }
+  const mates = holdRowsForCustomer_(rows, r.customerCode, r.customerPhone);
+  const list = [r].concat(mates.filter((x) => x.transactionId !== r.transactionId));
+  openHoldPickup_(list, [r.transactionId]);
+}
+
+/* ---------- หน้าต่างให้ของ (รับทั้งบิล) ---------- */
+function openHoldPickup_(rows, checkedTx) {
+  holdPickCtx_ = { rows: rows.slice(), checked: new Set(checkedTx || rows.map((r) => r.transactionId)) };
+  holdPickBy_ = "self";
+  document.getElementById("holdPickProxyName").value = "";
+  document.getElementById("holdPickNote").value = "";
+  document.getElementById("holdPickError").classList.add("hidden");
+  const f = rows[0] || {};
+  document.getElementById("holdPickCust").innerHTML = `<b>${escapeHtml(f.customerName || "(ไม่มีชื่อ)")}</b>${f.customerPhone ? " · " + escapeHtml(f.customerPhone) : ""}${f.customerCode ? ` <span class="text-gray-400">${escapeHtml(f.customerCode)}</span>` : ""}`;
+  renderHoldPickup_();
+  document.getElementById("holdPickModal").classList.remove("hidden");
+}
+function renderHoldPickup_() {
+  const ctx = holdPickCtx_;
+  if (!ctx) return;
+  document.getElementById("holdPickList").innerHTML = ctx.rows.map((r) => {
+    const on = ctx.checked.has(r.transactionId);
+    const od = (r.daysWaiting || 0) >= HOLD_OVERDUE_DAYS_UI;
+    const items = shipItemsForLabel_(r).map((it) => `<div>• ${escapeHtml(it.name)} <b>×${it.qty}</b></div>`).join("");
+    return `<label class="block border-2 rounded-lg px-3 py-2 cursor-pointer ${on ? "border-violet-500 bg-violet-50" : "border-gray-200"}">
+      <div class="flex items-center gap-2 flex-wrap">
+        <input type="checkbox" class="hold-pick-chk w-4 h-4 accent-violet-700" data-tx="${escapeHtml(r.transactionId)}" ${on ? "checked" : ""}>
+        <b>${escapeHtml(r.transactionId)}</b>
+        ${r.branch !== getBranchCode() ? `<span class="bg-amber-200 text-amber-900 text-[11px] font-bold px-2 rounded-full">${escapeHtml(r.branch)}</span>` : ""}
+        <span class="text-[11px] text-gray-500">ฝาก ${escapeHtml(holdFmtD_(r.timestamp))}</span>
+        <span class="text-[11px] font-bold ${od ? "text-red-700" : "text-gray-500"}">${r.daysWaiting || 0} วัน</span>
+        ${r.amountDue > 0 ? `<span class="bg-red-100 text-red-800 text-[11px] font-bold px-2 rounded-full">ค้างจ่าย ${formatMoney(r.amountDue)}</span>` : ""}
+      </div>
+      <div class="text-xs mt-1 leading-relaxed">${items || '<span class="text-gray-400">-</span>'}</div>
+      ${r.shipRemark ? `<div class="text-xs text-violet-700 mt-0.5">📝 ${escapeHtml(r.shipRemark)}</div>` : ""}
+    </label>`;
+  }).join("");
+  document.querySelectorAll(".hold-pick-by").forEach((b) => {
+    const on = b.dataset.by === holdPickBy_;
+    b.classList.toggle("border-violet-600", on); b.classList.toggle("bg-violet-50", on); b.classList.toggle("font-bold", on);
+    b.classList.toggle("border-gray-200", !on);
+  });
+  document.getElementById("holdPickProxyWrap").classList.toggle("hidden", holdPickBy_ !== "proxy");
+  const n = ctx.checked.size;
+  const ok = document.getElementById("holdPickOkBtn");
+  ok.disabled = n === 0;
+  ok.textContent = n > 1 ? `✅ ให้ของแล้ว ${n} บิล` : "✅ ให้ของแล้ว";
+}
+async function submitHoldPickup_() {
+  const ctx = holdPickCtx_;
+  if (!ctx || !ctx.checked.size) return;
+  const err = document.getElementById("holdPickError");
+  const proxyName = document.getElementById("holdPickProxyName").value.trim();
+  if (holdPickBy_ === "proxy" && !proxyName) { err.textContent = "ใส่ชื่อคนที่มารับแทนก่อน"; err.classList.remove("hidden"); return; }
+  const btn = document.getElementById("holdPickOkBtn");
+  btn.disabled = true;
+  try {
+    const res = await shipPost_({
+      action: "setShipment", mode: "pickup", txIds: Array.from(ctx.checked),
+      pickedBy: holdPickBy_, proxyName: proxyName, remark: document.getElementById("holdPickNote").value.trim()
+    });
+    document.getElementById("holdPickModal").classList.add("hidden");
+    showToast(res.message || "บันทึกรับของแล้ว", "success");
+    holdInvalidate_();
+    checkHoldCustBanner_();
+    if (shipView === "hold" || shipView === "holddone") loadShippingQueue();
+  } catch (e) {
+    err.textContent = e.message + (/mode/.test(e.message) ? " (ต้องอัป pos_backend 2026-12-27-a-hold)" : "");
+    err.classList.remove("hidden");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ---------- ปุ่มในรายการ 📦 รอรับที่ร้าน ---------- */
+async function holdToShip_(r) {
+  const addr = prompt("🚚 เปลี่ยน " + r.transactionId + " เป็นจัดส่ง\n\nที่อยู่จัดส่ง (เว้นว่างได้ — เติมทีหลังที่ ⏳ รอจัดส่ง):", r.customerAddress || "");
+  if (addr === null) return;
+  try {
+    const res = await shipPost_({ action: "setShipment", mode: "toship", txIds: [r.transactionId], customerAddress: addr.trim() });
+    showToast(res.message || "เปลี่ยนเป็นจัดส่งแล้ว", "success");
+    holdInvalidate_();
+    loadShippingQueue();
+  } catch (e) { showToast("ไม่สำเร็จ: " + e.message, "error"); }
+}
+async function holdEditRemark_(r) {
+  const v = prompt("📝 เก็บไว้ที่ / นัดรับ / หมายเหตุ ของ " + r.transactionId, r.shipRemark || "");
+  if (v === null) return;
+  try {
+    await shipPost_({ action: "setShipment", mode: "remark", txIds: [r.transactionId], remark: v.trim() });
+    showToast("บันทึกแล้ว", "success");
+    holdInvalidate_();
+    loadShippingQueue();
+  } catch (e) { showToast("ไม่สำเร็จ: " + e.message, "error"); }
+}
+async function holdUnpick_(r) {
+  if (!confirm("↩️ ย้อน " + r.transactionId + " กลับเป็น \"รอรับที่ร้าน\"?\n(ใช้เมื่อกดรับผิดบิล — ใบจองในบิลที่ติ๊กรับไปแล้ว ไปแก้ที่หน้า Pre-Order)")) return;
+  try {
+    await shipPost_({ action: "setShipment", mode: "unpickup", txIds: [r.transactionId] });
+    showToast("ย้อนกลับเป็นรอรับที่ร้านแล้ว", "success");
+    holdInvalidate_();
+    loadShippingQueue();
+  } catch (e) { showToast("ไม่สำเร็จ: " + e.message, "error"); }
+}
+function handleHoldAct_(act, r) {
+  if (act === "hpick") { openHoldPickup_([r], [r.transactionId]); return true; }
+  if (act === "htoship") { holdToShip_(r); return true; }
+  if (act === "hslip") { openHoldSlip_(holdSlipFromRow_(r)); return true; }
+  if (act === "hremark") { holdEditRemark_(r); return true; }
+  if (act === "hunpick") { holdUnpick_(r); return true; }
+  return false;
+}
+
+function renderHoldList_(box, rows) {
+  const done = shipView === "holddone";
+  if (!rows.length) {
+    box.innerHTML = `<p class="text-gray-400 px-4 py-8 text-center">${done ? "ไม่มีรายการรับของในช่วงวันที่นี้" : "ไม่มีของฝากรอรับ 🎉"}</p>`;
+    return;
+  }
+  const odDays = (shipData && shipData.holdOverdueDays) || HOLD_OVERDUE_DAYS_UI;
+  box.innerHTML = rows.map((r) => {
+    const days = r.daysWaiting || 0;
+    const od = !done && days >= odDays;
+    const items = shipItemsForLabel_(r).map((it) => escapeHtml(it.name) + " ×" + it.qty).join("<br>");
+    const src = r.hasRec ? `<span class="bg-pink-100 text-pink-800 text-[11px] font-bold px-2 rounded-full">ใบจอง${(r.poIds || []).length ? " " + escapeHtml(r.poIds.join(", ")) : ""}</span>`
+      : '<span class="bg-sky-100 text-sky-800 text-[11px] font-bold px-2 rounded-full">บิลขาย</span>';
+    const pay = r.amountDue > 0 ? `<span class="bg-red-100 text-red-800 text-[11px] font-bold px-2 rounded-full">ค้างจ่าย ${formatMoney(r.amountDue)}</span>`
+      : '<span class="bg-green-100 text-green-800 text-[11px] font-bold px-2 rounded-full">จ่ายครบ</span>';
+    const actions = done
+      ? `<button type="button" class="ship-act text-xs border rounded-lg px-2 py-1 hover:bg-gray-50" data-act="hslip">🖨️ ใบฝากของ</button>
+         <button type="button" class="ship-act text-xs border rounded-lg px-2 py-1 hover:bg-gray-50 text-gray-500" data-act="hunpick">↩️ ย้อนเป็นรอรับ</button>`
+      : `<button type="button" class="ship-act text-xs rounded-lg px-2 py-1 bg-violet-700 hover:bg-violet-800 text-white font-semibold" data-act="hpick">✅ มารับแล้ว</button>
+         <button type="button" class="ship-act text-xs border rounded-lg px-2 py-1 hover:bg-gray-50" data-act="hslip">🖨️ ใบฝากของ</button>
+         <button type="button" class="ship-act text-xs border rounded-lg px-2 py-1 hover:bg-gray-50" data-act="hremark">📝 เก็บไว้ที่ / นัด</button>
+         <button type="button" class="ship-act text-xs border border-orange-300 text-orange-700 rounded-lg px-2 py-1 hover:bg-orange-50" data-act="htoship">🚚 เปลี่ยนเป็นส่ง</button>`;
+    const picked = done ? `<div class="mt-1"><span class="bg-violet-100 text-violet-800 text-[11px] font-bold px-2 rounded-full">✓ รับแล้ว ${escapeHtml(holdFmtDT_(r.shippedAt))} · ${escapeHtml(r.shippedBy || "")}</span>
+        ${r.carrier ? `<div class="text-[11px] text-gray-500 mt-0.5">${escapeHtml(r.carrier)}</div>` : ""}</div>` : "";
+    return `<div class="ship-row grid gap-3 px-4 py-3 border-b border-gray-100 hover:bg-gray-50 items-start ${od ? "bg-red-50" : ""}" style="grid-template-columns:minmax(150px,1fr) minmax(180px,1.4fr) minmax(160px,1.3fr) auto" data-tx="${escapeHtml(r.transactionId)}">
+      <div><div class="font-bold">${escapeHtml(r.transactionId)}</div>
+        <div class="flex gap-1 flex-wrap mt-0.5">${src}${pay}${r.branch !== getBranchCode() ? `<span class="bg-amber-200 text-amber-900 text-[11px] font-bold px-2 rounded-full">${escapeHtml(r.branch)}</span>` : ""}</div>
+        <div class="text-xs text-gray-500 mt-0.5">ฝาก ${escapeHtml(holdFmtDT_(r.timestamp))} · ${escapeHtml(r.cashier)}</div>
+        ${done ? "" : `<div class="text-xs font-extrabold ${od ? "text-red-700" : days >= 7 ? "text-amber-700" : "text-gray-500"}">ฝากมา ${days} วัน${od ? " ⚠️ เกิน " + odDays + " วัน" : ""}</div>`}</div>
+      <div><div class="font-semibold">${escapeHtml(r.customerName || "(ไม่มีชื่อ)")}${r.customerPhone ? " · " + escapeHtml(r.customerPhone) : ""}</div>
+        ${r.customerCode ? `<div class="text-xs text-gray-500">${escapeHtml(r.customerCode)}</div>` : ""}
+        ${r.shipRemark ? `<div class="text-xs text-violet-700 mt-1">📝 ${escapeHtml(r.shipRemark)}</div>` : ""}
+        ${r.billRemark ? `<div class="text-xs text-amber-700 mt-0.5">หมายเหตุบิล: ${escapeHtml(r.billRemark)}</div>` : ""}</div>
+      <div class="text-xs leading-relaxed">${items || '<span class="text-gray-400">-</span>'}${picked}</div>
+      <div class="flex flex-col gap-1 min-w-[120px]">${actions}</div>
+    </div>`;
+  }).join("");
+}
+
+/* ---------- ใบฝากของ (1 ใบ ให้ลูกค้า) + บาร์โค้ด Code128 ของเลขบิล ---------- */
+// Code 128-B (ตัวอักษร ASCII 32–126) → SVG — ยิงจากใบฝากเข้าช่องสแกนหน้าขายได้เลย
+const C128_ = ["212222","222122","222221","121223","121322","131222","122213","122312","132212","221213","221312","231212","112232","122132","122231","113222","123122","123221","223211","221132","221231","213212","223112","312131","311222","321122","321221","312212","322112","322211","212123","212321","232121","111323","131123","131321","112313","132113","132311","211313","231113","231311","112133","112331","132131","113123","113321","133121","313121","211331","231131","213113","213311","213131","311123","311321","331121","312113","312311","332111","314111","221411","431111","111224","111422","121124","121421","141122","141221","112214","112412","122114","122411","142112","142211","241211","221114","413111","241112","134111","111242","121142","121241","114212","124112","124211","411212","421112","421211","212141","214121","412121","111143","111341","131141","114113","114311","411113","411311","113141","114131","311141","411131","211412","211214","211232","2331112"];
+function code128Svg_(text, h) {
+  const s = String(text || "").replace(/[^\x20-\x7e]/g, "");
+  const codes = [104];
+  for (let i = 0; i < s.length; i++) codes.push(s.charCodeAt(i) - 32);
+  let sum = 104;
+  for (let i = 1; i < codes.length; i++) sum += codes[i] * i;
+  codes.push(sum % 103, 106);
+  let x = 10, bars = "";
+  codes.forEach((c) => {
+    const p = C128_[c];
+    for (let i = 0; i < p.length; i++) {
+      const w = +p[i];
+      if (i % 2 === 0) bars += `<rect x="${x}" y="0" width="${w}" height="${h}" fill="#000"/>`;
+      x += w;
+    }
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x + 10} ${h}" width="100%" height="${h}" preserveAspectRatio="none">${bars}</svg>`;
+}
+function holdSlipFromRow_(r) {
+  return {
+    tx: r.transactionId, branch: r.branch, at: r.timestamp, cashier: r.cashier,
+    name: r.customerName, phone: r.customerPhone, code: r.customerCode,
+    items: shipItemsForLabel_(r).map((it) => ({ name: it.name, qty: it.qty })),
+    total: r.grandTotal, due: r.amountDue, note: r.shipRemark || ""
+  };
+}
+function openHoldSlip_(d) {
+  holdSlipData_ = d;
+  const shop = shopInfoCache || {};
+  const pcs = (d.items || []).reduce((s, it) => s + (Number(it.qty) || 0), 0);
+  document.getElementById("holdSlipPaper").innerHTML = `
+    <div style="text-align:center;font-weight:800;font-size:15px">${escapeHtml(shop.name || "Mewtoy")}</div>
+    ${shop.phone ? `<div style="text-align:center;font-size:11px">โทร ${escapeHtml(shop.phone)}</div>` : ""}
+    <div style="text-align:center;font-weight:800;font-size:17px;margin:6px 0 2px;border-top:1px dashed #000;padding-top:6px">📦 ใบฝากของ</div>
+    <div style="text-align:center;font-size:11px">ชำระเงินแล้ว · ฝากของไว้ที่ร้าน</div>
+    <div style="margin:6px 0 0">${code128Svg_(d.tx, 46)}</div>
+    <div style="text-align:center;font-family:monospace;font-weight:700;font-size:14px;letter-spacing:1px">${escapeHtml(d.tx)}</div>
+    <div style="font-size:12px;margin-top:6px;line-height:1.5">
+      <div>ลูกค้า: <b>${escapeHtml(d.name || "-")}</b>${d.code ? " (" + escapeHtml(d.code) + ")" : ""}</div>
+      <div>โทร: ${escapeHtml(d.phone || "-")}</div>
+      <div>วันที่ฝาก: ${escapeHtml(holdFmtDT_(d.at))} · สาขา ${escapeHtml(d.branch || "")}</div>
+      ${d.note ? `<div>${escapeHtml(d.note)}</div>` : ""}
+    </div>
+    <div style="border-top:1px dashed #000;margin-top:6px;padding-top:4px;font-size:12px;line-height:1.45">
+      ${(d.items || []).map((it) => `<div style="display:flex;justify-content:space-between;gap:6px"><span>${escapeHtml(it.name)}</span><b>×${it.qty}</b></div>`).join("")}
+      <div style="display:flex;justify-content:space-between;border-top:1px dashed #000;margin-top:4px;padding-top:4px"><span>รวม ${pcs} ชิ้น</span>${d.total ? `<b>${formatMoney(d.total)} บาท</b>` : ""}</div>
+      ${d.due > 0 ? `<div style="font-weight:800">ค้างชำระ ${formatMoney(d.due)} บาท</div>` : ""}
+    </div>
+    <div style="border-top:1px dashed #000;margin-top:6px;padding-top:4px;font-size:11px;line-height:1.45">
+      กรุณานำใบนี้มาแสดงตอนรับของ (หรือแจ้งชื่อ/เบอร์โทร)<br>รับแทนได้ — แจ้งชื่อคนรับแทนกับพนักงาน
+    </div>
+    <div style="font-size:10px;margin-top:6px;color:#444">พนักงาน: ${escapeHtml(d.cashier || "")}</div>`;
+  document.getElementById("holdSlipModal").classList.remove("hidden");
+}
+
+function setupHold_() {
+  ["holdPickCloseBtn", "holdPickCancelBtn"].forEach((id) => document.getElementById(id).addEventListener("click", () => document.getElementById("holdPickModal").classList.add("hidden")));
+  document.getElementById("holdPickOkBtn").addEventListener("click", submitHoldPickup_);
+  document.getElementById("holdPickList").addEventListener("change", (e) => {
+    const c = e.target.closest(".hold-pick-chk");
+    if (!c || !holdPickCtx_) return;
+    if (c.checked) holdPickCtx_.checked.add(c.dataset.tx); else holdPickCtx_.checked.delete(c.dataset.tx);
+    renderHoldPickup_();
+  });
+  document.querySelectorAll(".hold-pick-by").forEach((b) => b.addEventListener("click", () => { holdPickBy_ = b.dataset.by; renderHoldPickup_(); }));
+  ["holdSlipCloseBtn", "holdSlipCloseBtn2"].forEach((id) => document.getElementById(id).addEventListener("click", () => document.getElementById("holdSlipModal").classList.add("hidden")));
+  document.getElementById("holdSlipPrintBtn").addEventListener("click", () => printIsolated_("holdSlipPaper"));
+  ["holdPickModal", "holdSlipModal"].forEach((id) => {
+    document.getElementById(id).addEventListener("click", (e) => { if (e.target.id === id) e.target.classList.add("hidden"); });
+  });
+  const ph = document.getElementById("customerPhoneInput");
+  if (ph) ph.addEventListener("change", checkHoldCustBanner_);
 }
 
 function openShippingTab_(view, search) {
@@ -24276,9 +24728,11 @@ async function loadShippingQueue() {
     b.classList.toggle("bg-teal-700", on); b.classList.toggle("text-white", on); b.classList.toggle("border-teal-700", on);
     b.classList.toggle("bg-white", !on); b.classList.toggle("text-gray-700", !on);
   });
-  document.getElementById("shipDoneDates").classList.toggle("hidden", shipView !== "done");
+  const doneLike = shipView === "done" || shipView === "holddone"; // v2026.12.27-a
+  document.getElementById("shipDoneDates").classList.toggle("hidden", !doneLike);
+  const dlbl = document.getElementById("shipDateLbl"); if (dlbl) dlbl.textContent = shipView === "holddone" ? "รับวันที่" : "ส่งวันที่";
   const df = document.getElementById("shipDateFrom"), dt = document.getElementById("shipDateTo");
-  if (shipView === "done" && !dt.value) {
+  if (doneLike && !dt.value) {
     dt.value = shipTodayStr_();
     const d = new Date(); d.setDate(d.getDate() - 6);
     df.value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -24289,8 +24743,8 @@ async function loadShippingQueue() {
       action: "getShippingQueue",
       view: shipView,
       branchFilter: document.getElementById("shipBranchFilter").value || getBranchCode(),
-      dateFrom: shipView === "done" ? df.value : "",
-      dateTo: shipView === "done" ? dt.value : ""
+      dateFrom: doneLike ? df.value : "",
+      dateTo: doneLike ? dt.value : ""
     });
     if (seq !== shipReqSeq) return;
     shipData = res;
@@ -24298,6 +24752,9 @@ async function loadShippingQueue() {
     shipSelected.forEach((t) => { if (!live.has(t)) shipSelected.delete(t); });
     document.getElementById("shipCntWait").textContent = res.counts ? String(res.counts.wait) : "";
     document.getElementById("shipCntTrack").textContent = res.counts ? String(res.counts.track) : "";
+    const cH = document.getElementById("shipCntHold"); // v2026.12.27-a
+    if (cH) { cH.textContent = res.counts && res.counts.hold != null ? String(res.counts.hold) + (res.counts.holdOverdue ? " ⚠️" + res.counts.holdOverdue : "") : ""; }
+    if (shipView === "hold") holdCache_ = { at: Date.now(), rows: (res.branchFilter === "all" ? res.rows : holdCache_.rows) || null, promise: null };
     updateShipNavCount_(res.counts ? res.counts.wait : 0);
     renderShippingList_();
   } catch (err) {
@@ -24346,6 +24803,7 @@ function renderShippingList_() {
   const rows = shipVisibleRows_();
   updateShipBulkBar_();
   if (!shipData) return;
+  if (shipView === "hold" || shipView === "holddone") { renderHoldList_(box, rows); return; } // v2026.12.27-a
   if (!rows.length) {
     box.innerHTML = `<p class="text-gray-400 px-4 py-8 text-center">${shipView === "wait" ? "ไม่มีของรอจัดส่ง 🎉" : shipView === "track" ? "ไม่มีรายการรอเลขพัสดุ" : "ไม่มีรายการส่งในช่วงวันที่นี้"}</p>`;
     return;
@@ -24437,6 +24895,7 @@ function onShipListClick_(e) {
   const r = shipRowByTx_(b.closest(".ship-row").dataset.tx);
   if (!r) return;
   const act = b.dataset.act;
+  if (handleHoldAct_(act, r)) return; // v2026.12.27-a ปุ่มของฝาก (hpick/htoship/hslip/hremark/hunpick)
   const groupRows = r.shipGroup ? shipData.rows.filter((x) => x.shipGroup === r.shipGroup) : [r];
   if (act === "print") openShipPrint_([shipLabelFromRows_([r])]);
   else if (act === "img") openShipImg_(shipLabelFromRows_(groupRows));
@@ -25175,6 +25634,19 @@ function renderReportShipCard_(summary) {
   document.getElementById("reportShipOverdue").textContent = String(s.waitingOverdue || 0);
   document.getElementById("reportShipOverdueDays").textContent = String(s.overdueDays || 3);
   document.getElementById("reportShipTrack").textContent = String(s.trackPending || 0);
+  // v2026.12.27-a ของฝาก (backend 2026-12-27-a-hold ขึ้นไป)
+  const hr = document.getElementById("reportHoldRow");
+  if (hr) {
+    const has = s.holdWaiting != null;
+    hr.classList.toggle("hidden", !has);
+    if (has) {
+      document.getElementById("reportHoldWaiting").textContent = String(s.holdWaiting || 0);
+      document.getElementById("reportHoldOverdue").textContent = String(s.holdOverdue || 0);
+      document.getElementById("reportHoldOverdueDays").textContent = String(s.holdOverdueDays || 14);
+      document.getElementById("reportHoldToday").textContent = String(s.holdToday || 0);
+      document.getElementById("reportHoldPicked").textContent = String(s.holdPickedToday || 0);
+    }
+  }
 }
 
 /* ---------------- Export บิลเป็น Excel (2026-10-24, per Wing) ----------------
