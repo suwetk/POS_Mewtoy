@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <!--
   POS Mewtoy หน้าบ้าน — ประวัติเวอร์ชัน (ล่าสุดก่อน)
+  v2026.12.28-b (28 Dec 26) ตารางรายการขาย Report: ช่องบิลกว้างขึ้น แถวเตี้ยลง · ปุ่ม ☰ (พื้นดำ) ข้างเลขบิล = เมนู พิมพ์/แก้/ขอยกเลิก (mockup_report_rows_v2026.12.28-d แบบ 3) · backend เดิม 2026-12-28-a-report
   v2026.12.28-a (28 Dec 26) 📊 Report ใหม่ (mockup_report_v2026.12.28-b · Wing ตอบ 28 Dec 26) · ต้องอัป pos_backend 2026-12-28-a-report
     · เปิดแท็บ Report = โหลดเองทุกสาขาที่ดูได้พร้อมกัน → ชิป ทั้งหมด / M1 / M4 … สลับได้ทันที ไม่โหลดซ้ำ · จำชิปที่เลือกไว้
     · ยอดรวมประจำวัน = ขายหน้าร้าน + เงินที่เก็บจากพ่อค้าส่ง (WS) วันนี้จริง แยกบอกยอด WS · ตารางรายการขายมีแถวรับเงิน WS (สีเขียว)
@@ -549,7 +550,7 @@
         <span class="ttl">Retail POS System</span>
         <!-- เลขเวอร์ชันหน้าเว็บ — ไว้เช็กว่าเครื่องนี้โหลดไฟล์ล่าสุดแล้วหรือยัง
              (เปลี่ยนทุกครั้งที่ส่งไฟล์ใหม่) -->
-        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.28-a</span>
+        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.28-b</span>
       </div>
       <div class="flex-1"></div>
 
@@ -11302,7 +11303,7 @@ function renderReportBillsTable_() {
         </div>`;
       }
       const itemCell = `
-        <td class="pl-1 pr-1.5 ${isFirst ? "pt-1.5" : "pt-0.5"} ${isLast ? "pb-1.5" : "pb-0.5"} ${typeStyle ? typeStyle.row : ""}">
+        <td class="pl-1 pr-1.5 ${isFirst ? "pt-1" : "pt-0"} ${isLast ? "pb-1" : "pb-0"} ${typeStyle ? typeStyle.row : ""}">
           <div class="flex items-baseline gap-1">
             <span class="text-gray-400 flex-shrink-0 text-right" style="font-size:.7em;width:1.1em">${ii + 1}.</span>
             ${recTag}
@@ -11316,9 +11317,12 @@ function renderReportBillsTable_() {
       if (!isFirst) return `<tr class="${bg}">${itemCell}</tr>`;
       return `
         <tr class="${bg} border-t-2 border-gray-300">
-          <td rowspan="${n}" class="px-1.5 py-1.5 align-top" title="${escapeHtml(b.transactionId)}${b.remark ? "\nหมายเหตุ: " + escapeHtml(b.remark) : ""}">
-            <div class="font-bold text-gray-900" style="font-size:.88em">${showBr ? `<span class="bg-amber-100 text-amber-900 rounded px-1 mr-0.5" style="font-size:.8em">${escapeHtml(b.branch)}</span>` : ""}${escapeHtml(shortId)}</div>
-            <div class="text-gray-500 leading-tight" style="font-size:.72em">${time} · ${escapeHtml(b.cashier || "")}</div>
+          <td rowspan="${n}" class="px-1.5 py-1 align-top" title="${escapeHtml(b.transactionId)}${b.remark ? "\nหมายเหตุ: " + escapeHtml(b.remark) : ""}">
+            <div class="flex items-center gap-1 whitespace-nowrap overflow-hidden">
+              ${reportBillMenuBtnHtml_(b)}
+              <span class="font-bold text-gray-900 flex-shrink-0" style="font-size:.88em">${showBr ? `<span class="bg-amber-100 text-amber-900 rounded px-1 mr-0.5" style="font-size:.8em">${escapeHtml(b.branch)}</span>` : ""}${escapeHtml(shortId)}</span>
+              <span class="text-gray-500 truncate" style="font-size:.72em">${time} · ${escapeHtml(b.cashier || "")}</span>
+            </div>
             ${b.customerName ? `<div class="text-gray-500 leading-tight truncate" style="font-size:.72em">${escapeHtml(b.customerName)}</div>` : ""}
             ${n > 1 ? `<div class="text-orange-700 font-semibold leading-tight" style="font-size:.72em">${n} รายการ</div>` : ""}
             ${hasRec ? `<div class="text-pink-600 font-semibold leading-tight" style="font-size:.72em">📦 รับของจอง</div>` : ""}
@@ -11329,7 +11333,6 @@ function renderReportBillsTable_() {
             ${b.remark ? `<div class="text-amber-700 leading-tight truncate" style="font-size:.72em">📝 ${escapeHtml(b.remark)}</div>` : ""}
             ${b.isWsPay ? `<div class="text-lime-800 font-semibold leading-tight" style="font-size:.72em">🏷️ รับเงินพ่อค้าส่ง</div>
               <div class="text-gray-500 leading-tight" style="font-size:.7em">บิล ${formatMoneySmart_(b.ws.grandTotal)}${b.ws.amountDue > 0 ? ` · <span class="text-red-600">ค้าง ${formatMoneySmart_(b.ws.amountDue)}</span>` : " · ครบแล้ว"}${b.ws.invCreatedAt && String(b.ws.invCreatedAt).slice(0, 10) !== String(b.timestamp || "").slice(0, 10) ? " · บิลวันที่ " + escapeHtml(holdFmtD_(b.ws.invCreatedAt)) : ""}</div>` : ""}
-            ${reportBillActionsHtml_(b)}
           </td>
           ${itemCell}
           ${payCells}
@@ -11380,9 +11383,9 @@ function renderReportBillsTable_() {
       <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-purple-100 border border-purple-300 inline-block"></span>SP — ราคาพิเศษ</span>
     </div>
     <div class="overflow-x-auto rounded-lg border border-gray-200">
-      <table class="w-full table-fixed min-w-[900px]" style="font-size:15px;font-variant-numeric:tabular-nums">
+      <table class="w-full table-fixed min-w-[980px]" style="font-size:15px;font-variant-numeric:tabular-nums">
         <colgroup>
-          <col style="width:6.2em"><col>
+          <col style="width:12.5em"><col>
           <col style="width:4.9em"><col style="width:4.9em"><col style="width:4.9em"><col style="width:4.9em">
           <col style="width:5.4em">
         </colgroup>
@@ -11764,6 +11767,46 @@ function reportBillActionsHtml_(b) {
       : (hasTabPermission("transactions") ? '<span class="text-[10px] text-gray-400 self-center">🔒 อ่านอย่างเดียว</span>' : "")}
   </div>`;
 }
+// v2026.12.28-b ปุ่ม ☰ ข้างเลขบิล → เมนูลอย (fixed — ไม่โดนกรอบตารางตัด)
+function reportBillMenuBtnHtml_(b) {
+  return `<button type="button" class="rep-menu-btn flex-shrink-0 inline-flex items-center justify-center rounded-md bg-gray-800 hover:bg-black text-white"
+    style="width:24px;height:22px;font-size:13px;line-height:1" title="พิมพ์ / แก้ / ขอยกเลิก"
+    data-tx="${escapeHtml(b.transactionId || "")}" data-br="${escapeHtml(b.branch || "")}" data-total="${Number(b.billTotal) || 0}" data-ws="${b.isWsPay ? 1 : 0}">☰</button>`;
+}
+function closeReportBillMenu_() {
+  const m = document.getElementById("repBillMenu");
+  if (m) m.classList.add("hidden");
+}
+function openReportBillMenu_(btn) {
+  let m = document.getElementById("repBillMenu");
+  if (!m) {
+    m = document.createElement("div");
+    m.id = "repBillMenu";
+    m.className = "hidden fixed z-[120] bg-white border border-gray-200 rounded-lg shadow-xl p-1 text-sm";
+    m.style.minWidth = "160px";
+    document.body.appendChild(m);
+    m.addEventListener("click", (e) => { const a = e.target.closest(".rep-act"); if (a) { closeReportBillMenu_(); onReportBillAct_(e); } });
+  }
+  const d = btn.dataset;
+  const attrs = `data-tx="${escapeHtml(d.tx)}" data-br="${escapeHtml(d.br)}" data-total="${escapeHtml(d.total)}"`;
+  const item = (act, label, cls) => `<button type="button" class="rep-act block w-full text-left px-3 py-1.5 rounded-md hover:bg-gray-100 ${cls || ""}" data-act="${act}" ${attrs}>${label}</button>`;
+  let html = "";
+  if (d.ws === "1") {
+    html = hasTabPermission("ws") ? item("ws", "🏷️ ไปแท็บ WS (แก้/รับชำระ)") : '<div class="px-3 py-1.5 text-gray-400">🔒 บิลพ่อค้าส่ง — ดูที่แท็บ WS</div>';
+  } else {
+    html = item("print", "🖨️ พิมพ์บิล");
+    if (reportCanEditBranch_(d.br)) html += item("edit", "✏️ แก้บิล", "text-amber-800") + item("void", "🗑 ขอยกเลิกบิล", "text-red-700");
+    else html += '<div class="px-3 py-1.5 text-gray-400 text-xs">🔒 อ่านอย่างเดียว</div>';
+  }
+  m.innerHTML = `<div class="px-3 pt-1 pb-1.5 text-[11px] text-gray-400 border-b mb-1">${escapeHtml(d.tx)}</div>` + html;
+  m.classList.remove("hidden");
+  const r = btn.getBoundingClientRect();
+  const mh = m.offsetHeight, mw = m.offsetWidth;
+  const top = r.bottom + 4 + mh > window.innerHeight ? Math.max(4, r.top - mh - 4) : r.bottom + 4;
+  m.style.top = top + "px";
+  m.style.left = Math.min(r.left, window.innerWidth - mw - 8) + "px";
+}
+
 async function reportGetTxBills_(br, force) {
   const date = reportAll_.date || document.getElementById("reportDateInput").value;
   const key = br + "|" + date;
@@ -11830,7 +11873,21 @@ function setupReportScope_() {
     renderReportScope_();
   });
   document.getElementById("reportDateInput").addEventListener("change", () => reportLoadAll_());
-  document.getElementById("reportBillsList").addEventListener("click", onReportBillAct_);
+  document.getElementById("reportBillsList").addEventListener("click", (e) => {
+    const mb = e.target.closest(".rep-menu-btn");
+    if (mb) {
+      e.stopPropagation();
+      const m = document.getElementById("repBillMenu");
+      if (m && !m.classList.contains("hidden") && m.dataset.for === mb.dataset.tx) { closeReportBillMenu_(); return; }
+      openReportBillMenu_(mb);
+      document.getElementById("repBillMenu").dataset.for = mb.dataset.tx;
+      return;
+    }
+    onReportBillAct_(e);
+  });
+  document.addEventListener("click", (e) => { if (!e.target.closest("#repBillMenu")) closeReportBillMenu_(); });
+  window.addEventListener("scroll", closeReportBillMenu_, true);
+  window.addEventListener("resize", closeReportBillMenu_);
 }
 
 function loadReportsTabData() {
