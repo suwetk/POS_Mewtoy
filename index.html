@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <!--
   POS Mewtoy หน้าบ้าน — ประวัติเวอร์ชัน (ล่าสุดก่อน)
+  v2026.12.28-a (28 Dec 26) 📊 Report ใหม่ (mockup_report_v2026.12.28-b · Wing ตอบ 28 Dec 26) · ต้องอัป pos_backend 2026-12-28-a-report
+    · เปิดแท็บ Report = โหลดเองทุกสาขาที่ดูได้พร้อมกัน → ชิป ทั้งหมด / M1 / M4 … สลับได้ทันที ไม่โหลดซ้ำ · จำชิปที่เลือกไว้
+    · ยอดรวมประจำวัน = ขายหน้าร้าน + เงินที่เก็บจากพ่อค้าส่ง (WS) วันนี้จริง แยกบอกยอด WS · ตารางรายการขายมีแถวรับเงิน WS (สีเขียว)
+    · ปุ่ม 🖨️ ✏️ 🗑 ในตารางรายการขาย แทนแท็บ Transactions (ซ่อนแท็บไว้ · HIDE_TRANSACTIONS_TAB_) · แก้บิลเสร็จกลับมา Report โหลดเฉพาะสาขานั้น
+    · เอาปุ่ม "ดู Report Master (ทุกสาขา)" ออก (ชิป ทั้งหมด แทน)
   v2026.12.27-a (27 Dec 26) 📦 ฝากไว้ก่อน — จ่ายแล้ว ยังไม่รับของ (mockup_hold_pickup_v2026.12.25-a) · ต้องอัป pos_backend 2026-12-27-a-hold
     · หน้าขาย: ปุ่มที่ 3 "📦 ฝากไว้ก่อน" (บังคับชื่อ+เบอร์ · เก็บไว้ที่/นัดรับ ไม่บังคับ) → บันทึกแล้วพิมพ์ใบฝากของ 1 ใบ (มีบาร์โค้ดเลขบิล)
     · 🚚 จัดส่ง › 📦 รอรับที่ร้าน / ✓ รับไปแล้ว — เก่าสุดอยู่บน · เกิน 14 วันแดง · ✅ มารับแล้ว / 🚚 เปลี่ยนเป็นส่ง / 🖨️ ใบฝาก
@@ -544,7 +549,7 @@
         <span class="ttl">Retail POS System</span>
         <!-- เลขเวอร์ชันหน้าเว็บ — ไว้เช็กว่าเครื่องนี้โหลดไฟล์ล่าสุดแล้วหรือยัง
              (เปลี่ยนทุกครั้งที่ส่งไฟล์ใหม่) -->
-        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.27-a</span>
+        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.28-a</span>
       </div>
       <div class="flex-1"></div>
 
@@ -3739,9 +3744,10 @@
       </div>
       <button id="loadReportBtn" type="button"
               class="bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg px-5 py-2.5 font-semibold transition flex items-center gap-2">
-        <i class="fa-solid fa-magnifying-glass-chart"></i> โหลดข้อมูล
+        <i class="fa-solid fa-rotate-right"></i> โหลดใหม่
       </button>
-      <div>
+      <!-- v2026.12.28-a ซ่อนตัวเลือกสาขาเดิม (ใช้ชิปด้านล่างแทน) — คง element ไว้ให้โค้ดเดิมที่อ้างถึง -->
+      <div class="hidden">
         <label class="block text-xs text-gray-500 mb-1">สาขา</label>
         <!-- Populated by populateReportBranchSelect() — own branch (always
              first, labeled "(สาขาตัวเอง)") plus any branches granted via
@@ -3777,11 +3783,16 @@
               class="hidden ml-auto bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2.5 text-sm font-semibold transition flex items-center gap-2">
         <i class="fa-solid fa-layer-group"></i> <span id="toggleMasterReportBtnLabel">ดู Report Master (ทุกสาขา)</span>
       </button>
+      <!-- v2026.12.28-a ชิปสาขา: โหลดทีเดียวแล้วสลับ -->
+      <div class="w-full flex flex-wrap items-center gap-2 pt-1">
+        <div id="reportScopeChips" class="flex flex-wrap gap-1.5"></div>
+        <span id="reportLoadStatus" class="text-xs text-gray-500"></span>
+      </div>
     </div>
 
     <div id="reportEmptyState" class="bg-white rounded-xl shadow p-8 text-center text-gray-400">
       <i class="fa-solid fa-chart-line text-3xl mb-3"></i>
-      <p>เลือกวันที่แล้วกด "โหลดข้อมูล" เพื่อดูสรุปยอดขายวันนั้น</p>
+      <p>เปิดหน้านี้แล้วระบบโหลดให้เอง — เปลี่ยนวันที่ก็โหลดใหม่ให้</p>
     </div>
 
     <!-- ============ Report Master panel (2026-09, Master-only) ============
@@ -3901,8 +3912,9 @@
                 <i class="fa-solid fa-sack-dollar"></i>
               </div>
               <div class="min-w-0">
-                <p class="text-xs text-gray-400 mb-1">ยอดขายรวม</p>
+                <p class="text-xs text-gray-400 mb-1">ยอดรวมประจำวัน <span id="reportBranchLabel2" class="text-gray-500"></span></p>
                 <p id="kpiTotalSales" class="text-xl font-bold text-emerald-700 truncate">0.00</p>
+                <p id="kpiTotalSplit" class="text-[11px] text-gray-500 leading-snug"></p>
               </div>
             </div>
             <div class="flex flex-col gap-2 flex-1 min-w-0">
@@ -8533,6 +8545,7 @@ function startEditingBill(transactionId) {
 
 function cancelEditingBill() {
   editingTransactionId = null;
+  reportBillCtx_ = null; // v2026.12.28-a
   resetPOSForNextSale(); // also clears editingTransactionId again — harmless, keeps this obviously safe
   showToast("ยกเลิกการแก้ไขบิลแล้ว กลับสู่หน้าขายปกติ", "success");
 }
@@ -8643,6 +8656,7 @@ async function submitEditSale() {
     showToast(result.message || "แก้ไขบิลเรียบร้อยแล้ว", "success");
     closeEditApprovalModal();
     resetPOSForNextSale(); // clears the cart + drops out of edit mode
+    reportAfterBillChange_("edit"); // v2026.12.28-a แก้จากหน้า Report → กลับไป Report
   } catch (err) {
     console.error(err);
     showEditApprovalModalError(err.message);
@@ -9133,7 +9147,7 @@ function applyRoleVisibility() {
       btn.classList.toggle("hidden", !isAdmin);
       return;
     }
-    btn.classList.toggle("hidden", !hasTabPermission(tabKey));
+    btn.classList.toggle("hidden", !hasTabPermission(tabKey) || (tabKey === "transactions" && HIDE_TRANSACTIONS_TAB_)); // v2026.12.28-a ใช้ Report แทน
   });
 
   // Reports tab, non-Master view (2026-09): the WS/pre-order rollup cards
@@ -9158,7 +9172,7 @@ function applyRoleVisibility() {
   // to it is itself hidden) this also forces them back to the normal
   // single-branch Reports view on next render.
   const masterReportBtn = document.getElementById("toggleMasterReportBtn");
-  if (masterReportBtn) masterReportBtn.classList.toggle("hidden", !isAdmin);
+  if (masterReportBtn) masterReportBtn.classList.add("hidden"); // v2026.12.28-a เอาออก — ชิป "ทั้งหมด" แทน (Wing 28 Dec 26)
   if (!isAdmin && reportViewMode === "master") {
     reportViewMode = "single";
     document.getElementById("masterReportContent").classList.add("hidden");
@@ -9278,6 +9292,7 @@ function setupTabs() {
       // Refresh the Transactions list every time the tab is opened, so
       // anything sold or voided since the last visit shows up right away.
       if (target === "transactions") loadTransactionsForDate();
+      if (target === "reports") reportAutoLoad_(); // v2026.12.28-a โหลดเองทุกครั้งที่เปิด
 
       // Refresh the room/cashier list every time "ตามห้อง" is opened, so
       // a newly added staff PIN (new room) shows up right away.
@@ -10020,7 +10035,12 @@ function renderDailySummary(summary) {
   document.getElementById("reportContent").classList.remove("hidden");
   document.getElementById("reportBranchLabel").textContent = summary.branch || "";
 
-  document.getElementById("kpiTotalSales").textContent = formatMoney(summary.totalSales);
+  // v2026.12.28-a ยอดรวมประจำวัน = หน้าร้าน + เงินที่เก็บจากพ่อค้าส่ง (WS) วันนี้จริง
+  const wsPaidToday = reportWsPaid_(summary);
+  document.getElementById("kpiTotalSales").textContent = formatMoney((Number(summary.totalSales) || 0) + wsPaidToday);
+  const rbl2 = document.getElementById("reportBranchLabel2"); if (rbl2) rbl2.textContent = "· " + (summary.branch || "");
+  document.getElementById("kpiTotalSplit").innerHTML = `🛒 หน้าร้าน <b class="text-gray-700">${formatMoney(summary.totalSales)}</b>` +
+    (wsPaidToday > 0 ? ` · <span class="text-lime-700">🏷️ พ่อค้าส่ง (WS) <b>${formatMoney(wsPaidToday)}</b></span>` : ' · <span class="text-gray-400">ไม่มีเงินพ่อค้าส่ง</span>');
   document.getElementById("kpiBillCount").textContent = (summary.billCount || 0).toLocaleString();
   document.getElementById("kpiItemCount").textContent = (summary.itemCount || 0).toLocaleString();
 
@@ -10066,7 +10086,7 @@ function renderDailySummary(summary) {
   renderReportPickupCard_(summary);
   renderReportPoFollowCard_(summary);
   renderReportShipCard_(summary);
-  renderReportBillsList(summary.bills || [], summary.billCount || 0, summary.itemCount || 0, summary.preRows || []);
+  renderReportBillsList(summary.bills || [], summary.billCount || 0, summary.itemCount || 0, summary.preRows || [], (summary.wsSales && summary.wsSales.payRows) || []);
 
   const crossCheckLine = document.getElementById("crossCheckLine");
   if (summary.crossCheckOk) {
@@ -11156,8 +11176,16 @@ let reportPayFilter = "all"; // "all" | cash | transfer | card | copay | "mixed"
 const billPayAmount_ = (bill, k) => Number(bill[PAY_CHANNEL_INFO[k].field]) || 0;
 const billPayMethods_ = (bill) => PAY_CHANNELS.filter((k) => billPayAmount_(bill, k) > 0);
 
-function renderReportBillsList(bills, billCount, itemCount, preRows) {
-  reportBillsState = { bills: bills || [], preRows: preRows || [], billCount: billCount || 0, itemCount: itemCount || 0 };
+function renderReportBillsList(bills, billCount, itemCount, preRows, wsPayRows) {
+  // v2026.12.28-a แถวรับเงินพ่อค้าส่ง (WS) วันนี้ — 1 แถวต่อการรับเงิน 1 ครั้ง
+  const wsBills = (wsPayRows || []).map((r) => ({
+    isWsPay: true, ws: r, branch: r.branch, transactionId: r.invoiceId, timestamp: r.paidAt, cashier: r.receivedBy,
+    customerName: r.customerName, items: r.items || [],
+    cashPaid: r.method === "cash" ? r.amount : 0, transferPaid: r.method === "transfer" ? r.amount : 0,
+    cardPaid: r.method === "card" ? r.amount : 0, copayPaid: 0, billTotal: r.amount, bankAccount: r.bankAccount, bankIsDefault: true
+  }));
+  const allBills = (bills || []).concat(wsBills).sort((a, b) => (String(a.timestamp || "") < String(b.timestamp || "") ? -1 : 1));
+  reportBillsState = { bills: allBills, preRows: preRows || [], billCount: billCount || 0, itemCount: itemCount || 0, wsCount: wsBills.length };
   reportPayFilter = "all";
   renderReportPayFilterChips_();
   renderReportBillsTable_();
@@ -11172,7 +11200,8 @@ function renderReportPayFilterChips_() {
   const mixedCount = bills.filter((b) => billPayMethods_(b).length > 1).length;
   const chips = [{ key: "all", html: `ทั้งหมด (${bills.length})`, cls: "bg-white text-gray-700 border-gray-300" }]
     .concat(PAY_CHANNELS.map((k) => ({ key: k, html: `${PAY_CHANNEL_INFO[k].icon} ${PAY_CHANNEL_INFO[k].label} (${count(k)})`, cls: PAY_CHANNEL_INFO[k].chip })))
-    .concat([{ key: "mixed", html: `🔀 ผสมหลายช่องทาง (${mixedCount})`, cls: "bg-gray-50 text-gray-700 border-gray-300" }]);
+    .concat([{ key: "mixed", html: `🔀 ผสมหลายช่องทาง (${mixedCount})`, cls: "bg-gray-50 text-gray-700 border-gray-300" }])
+    .concat(bills.some((b) => b.isWsPay) ? [{ key: "ws", html: `🏷️ พ่อค้าส่ง (${bills.filter((b) => b.isWsPay).length})`, cls: "bg-lime-50 text-lime-800 border-lime-300" }] : []);
   box.innerHTML = chips.map((c) => `
     <button type="button" data-key="${c.key}"
             class="report-pay-chip text-xs font-semibold border rounded-full px-3 py-1 ${c.cls}"
@@ -11197,7 +11226,8 @@ function renderReportBillsTable_() {
   countLabel.textContent =
     bills.length > 0 || preCount > 0
       ? `${billCount.toLocaleString()} บิล · ${(itemCount + preQtySum).toLocaleString()} ชิ้น` +
-        (preCount > 0 ? ` · ${preCount.toLocaleString()} รายการจอง` : "")
+        (preCount > 0 ? ` · ${preCount.toLocaleString()} รายการจอง` : "") +
+        (reportBillsState.wsCount ? ` · พ่อค้าส่ง ${reportBillsState.wsCount} รายการ` : "")
       : "";
 
   if (bills.length === 0) {
@@ -11208,6 +11238,7 @@ function renderReportBillsTable_() {
   const list = bills.filter((b) => {
     if (reportPayFilter === "all") return true;
     if (reportPayFilter === "mixed") return billPayMethods_(b).length > 1;
+    if (reportPayFilter === "ws") return !!b.isWsPay;
     return billPayAmount_(b, reportPayFilter) > 0;
   });
   if (list.length === 0) {
@@ -11227,9 +11258,10 @@ function renderReportBillsTable_() {
     const n = items.length;
     pieceCount += items.reduce((q, it) => q + (Number(it.qty) || 0), 0);
     const hasRec = items.some((it) => it.type === "rec");
-    const bg = hasRec ? "bg-pink-50/50" : (bi % 2 ? "bg-gray-50" : "bg-white");
+    const bg = b.isWsPay ? "bg-lime-50/60" : hasRec ? "bg-pink-50/50" : (bi % 2 ? "bg-gray-50" : "bg-white");
     const time = b.timestamp ? new Date(b.timestamp).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }) : "";
-    const shortId = "#" + String(b.transactionId || "").split("-").pop();
+    const shortId = (b.isWsPay ? "WS #" : "#") + String(b.transactionId || "").split("-").pop();
+    const showBr = /^ทั้งหมด/.test((lastDailySummary && lastDailySummary.branch) || "") && b.branch; // v2026.12.28-a
 
     const payCells = PAY_CHANNELS.map((k) => {
       const amt = billPayAmount_(b, k);
@@ -11285,7 +11317,7 @@ function renderReportBillsTable_() {
       return `
         <tr class="${bg} border-t-2 border-gray-300">
           <td rowspan="${n}" class="px-1.5 py-1.5 align-top" title="${escapeHtml(b.transactionId)}${b.remark ? "\nหมายเหตุ: " + escapeHtml(b.remark) : ""}">
-            <div class="font-bold text-gray-900" style="font-size:.88em">${escapeHtml(shortId)}</div>
+            <div class="font-bold text-gray-900" style="font-size:.88em">${showBr ? `<span class="bg-amber-100 text-amber-900 rounded px-1 mr-0.5" style="font-size:.8em">${escapeHtml(b.branch)}</span>` : ""}${escapeHtml(shortId)}</div>
             <div class="text-gray-500 leading-tight" style="font-size:.72em">${time} · ${escapeHtml(b.cashier || "")}</div>
             ${b.customerName ? `<div class="text-gray-500 leading-tight truncate" style="font-size:.72em">${escapeHtml(b.customerName)}</div>` : ""}
             ${n > 1 ? `<div class="text-orange-700 font-semibold leading-tight" style="font-size:.72em">${n} รายการ</div>` : ""}
@@ -11295,6 +11327,9 @@ function renderReportBillsTable_() {
               ? `<div class="text-emerald-700 font-semibold leading-tight" style="font-size:.72em" title="${escapeHtml(b.shipRemark || "")}">✓ รับแล้ว ${escapeHtml(holdFmtD_(b.shippedAt))}${b.shippedBy ? " · " + escapeHtml(b.shippedBy) : ""}</div>`
               : `<div class="text-violet-700 font-semibold leading-tight" style="font-size:.72em" title="${escapeHtml(b.shipRemark || "")}">📦 ฝาก · รอรับ</div>`) : ""}
             ${b.remark ? `<div class="text-amber-700 leading-tight truncate" style="font-size:.72em">📝 ${escapeHtml(b.remark)}</div>` : ""}
+            ${b.isWsPay ? `<div class="text-lime-800 font-semibold leading-tight" style="font-size:.72em">🏷️ รับเงินพ่อค้าส่ง</div>
+              <div class="text-gray-500 leading-tight" style="font-size:.7em">บิล ${formatMoneySmart_(b.ws.grandTotal)}${b.ws.amountDue > 0 ? ` · <span class="text-red-600">ค้าง ${formatMoneySmart_(b.ws.amountDue)}</span>` : " · ครบแล้ว"}${b.ws.invCreatedAt && String(b.ws.invCreatedAt).slice(0, 10) !== String(b.timestamp || "").slice(0, 10) ? " · บิลวันที่ " + escapeHtml(holdFmtD_(b.ws.invCreatedAt)) : ""}</div>` : ""}
+            ${reportBillActionsHtml_(b)}
           </td>
           ${itemCell}
           ${payCells}
@@ -11554,7 +11589,252 @@ function toggleReportView() {
 // Dispatcher behind the "โหลดข้อมูล" button — both views share this one
 // button/date field, so route to whichever load function matches the
 // view currently showing.
+
+/* =================================================================
+   v2026.12.28-a 📊 Report โหลดทีเดียวทุกสาขาแล้วสลับ (mockup_report_v2026.12.28-b · Wing 28 Dec 26)
+   - เปิดแท็บ Report = โหลดเองอัตโนมัติ · ยิง getDailySummary ทุกสาขาที่ดูได้พร้อมกัน แล้วสลับด้วยชิป (ไม่โหลดซ้ำ)
+   - ชิป "ทั้งหมด" = รวมทุกสาขาที่ดูได้ (Master = ทุกสาขา · พนักงาน = สาขาตัวเอง + ViewBranches เช่น M4 → M1+M4)
+   - ยอดรวมประจำวัน = ขายหน้าร้าน + เงินที่เก็บจากพ่อค้าส่ง (WS) วันนี้จริง (Wing ข้อ 1 = เฉพาะเงินที่เก็บจริง)
+   - ตารางรายการขาย: มีแถวรับเงิน WS + ปุ่ม 🖨️ ✏️ 🗑 แทนแท็บ Transactions (ซ่อนแท็บไว้ก่อน ยังไม่ลบโค้ด)
+   ================================================================= */
+const HIDE_TRANSACTIONS_TAB_ = true; // v2026.12.28-a ใช้ Report แทน (เปิดกลับ = false)
+let reportAll_ = { date: "", at: 0, by: {}, err: {} };
+let reportScope_ = null;
+let reportLoadSeq_ = 0;
+let reportBillCtx_ = null;      // { branch } — บิลที่กดแก้/ยกเลิกจากหน้า Report
+let reportReloadOnly_ = null;   // สาขาที่ต้องโหลดใหม่ตอนกลับมาหน้า Report (หลังแก้บิล)
+let reportTxCache_ = {};        // "สาขา|วันที่" → { at, bills } จาก getTransactions (ไว้พิมพ์/แก้)
+
+function reportBranches_() {
+  const own = getBranchCode();
+  const isAdmin = !!currentStaff && isAdminRole(currentStaff.role);
+  const extra = isAdmin ? BRANCH_LIST : ((currentStaff && Array.isArray(currentStaff.viewBranches)) ? currentStaff.viewBranches : []);
+  const set = new Set([own].concat(extra).filter(Boolean));
+  const out = BRANCH_LIST.filter((b) => set.has(b));
+  set.forEach((b) => { if (out.indexOf(b) === -1) out.push(b); });
+  return out;
+}
+function reportWsPaid_(s) { return Number(s && s.wsSales && s.wsSales.paymentsToday && s.wsSales.paymentsToday.total) || 0; }
+function reportDayTotal_(s) { return (Number(s && s.totalSales) || 0) + reportWsPaid_(s); }
+
+async function reportFetchBranch_(br, dateStr) {
+  const response = await fetch(getAppsScriptUrl(), {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action: "getDailySummary", pin: currentStaff.pin, branch: getBranchCode(), date: dateStr, viewBranch: br })
+  });
+  const result = await response.json();
+  if (!result || result.status !== "success") throw new Error((result && result.message) || "โหลดไม่สำเร็จ");
+  return result;
+}
+
+async function reportLoadAll_(onlyBranch) {
+  if (getAppsScriptUrl() === "YOUR_URL_HERE") { showToast("กรุณาวางลิงก์ Apps Script Web App ที่แท็บ Settings ก่อน", "error"); return; }
+  if (!currentStaff) return;
+  const dateStr = document.getElementById("reportDateInput").value;
+  if (!dateStr) { showToast("กรุณาเลือกวันที่", "error"); return; }
+  if (reportAll_.date !== dateStr) { reportAll_ = { date: dateStr, at: 0, by: {}, err: {} }; onlyBranch = null; }
+  const brs = onlyBranch ? [onlyBranch] : reportBranches_();
+  const seq = ++reportLoadSeq_;
+  const btn = document.getElementById("loadReportBtn");
+  btn.disabled = true;
+  document.getElementById("reportLoadStatus").innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> กำลังโหลด ${escapeHtml(brs.join(", "))} …`;
+  if (!Object.keys(reportAll_.by).length) {
+    document.getElementById("reportEmptyState").classList.remove("hidden");
+    document.getElementById("reportEmptyState").querySelector("p").textContent = "กำลังโหลด " + brs.join(", ") + " …";
+    document.getElementById("reportContent").classList.add("hidden");
+  }
+  const results = await Promise.allSettled(brs.map((b) => reportFetchBranch_(b, dateStr)));
+  btn.disabled = false;
+  if (seq !== reportLoadSeq_ && !onlyBranch) return; // มีการโหลดใหม่ซ้อน (เช่นเปลี่ยนวันที่) → ทิ้งผลเก่า
+  if (reportAll_.date !== dateStr) return;
+  results.forEach((r, i) => {
+    const b = brs[i];
+    if (r.status === "fulfilled") { reportAll_.by[b] = r.value; delete reportAll_.err[b]; }
+    else reportAll_.err[b] = (r.reason && r.reason.message) || "โหลดไม่สำเร็จ";
+  });
+  reportAll_.at = Date.now();
+  Object.keys(reportTxCache_).forEach((k) => { if (!onlyBranch || k.indexOf(onlyBranch + "|") === 0) delete reportTxCache_[k]; });
+  renderReportScope_();
+}
+
+function reportAutoLoad_() {
+  if (!currentStaff) return;
+  const di = document.getElementById("reportDateInput");
+  if (!di.value) di.value = poTodayStr_();
+  if (reportReloadOnly_) { const b = reportReloadOnly_; reportReloadOnly_ = null; reportLoadAll_(b); return; }
+  if (reportAll_.date === di.value && Date.now() - reportAll_.at < 30000 && Object.keys(reportAll_.by).length) { renderReportScope_(); return; }
+  reportLoadAll_();
+}
+
+// แถวบิล/มัดจำ/รับเงิน WS ติดชื่อสาขา (ใช้ตอนดู "ทั้งหมด" + ปุ่มแก้บิล)
+function reportTagged_(br) {
+  const s = JSON.parse(JSON.stringify(reportAll_.by[br]));
+  s.branch = br;
+  (s.bills || []).forEach((x) => { x.branch = x.branch || br; });
+  (s.preRows || []).forEach((x) => { x.branch = x.branch || br; });
+  if (s.wsSales && s.wsSales.payRows) s.wsSales.payRows.forEach((x) => { x.branch = br; });
+  return s;
+}
+function reportMergeVal_(a, b, key) {
+  if (a === undefined || a === null) return b;
+  if (b === undefined || b === null) return a;
+  if (typeof a === "number" && typeof b === "number") return /Days$/.test(key || "") ? Math.max(a, b) : a + b;
+  if (Array.isArray(a) && Array.isArray(b)) return a.concat(b);
+  if (typeof a === "boolean" && typeof b === "boolean") return key === "isDefault" || key === "available" ? (a || b) : (a && b);
+  if (typeof a === "object" && typeof b === "object") {
+    Object.keys(b).forEach((k) => { a[k] = reportMergeVal_(a[k], b[k], k); });
+    return a;
+  }
+  return a;
+}
+function reportMerged_(brs) {
+  const m = brs.reduce((acc, b) => reportMergeVal_(acc, reportTagged_(b), ""), null);
+  m.branch = "ทั้งหมด (" + brs.join("+") + ")";
+  const byTime = (x, y) => (String(x.timestamp || "") < String(y.timestamp || "") ? -1 : 1);
+  (m.bills || []).sort(byTime);
+  (m.preRows || []).sort(byTime);
+  return m;
+}
+
+function renderReportScope_() {
+  const brs = reportBranches_();
+  const loaded = brs.filter((b) => reportAll_.by[b]);
+  if (!reportScope_) {
+    let saved = null;
+    try { saved = localStorage.getItem("reportScope_v1"); } catch (e) { /* ไม่มี storage */ }
+    reportScope_ = saved || (brs.length > 1 ? "ALL" : brs[0]);
+  }
+  if (reportScope_ === "ALL" ? brs.length < 2 : brs.indexOf(reportScope_) === -1) reportScope_ = brs.length > 1 ? "ALL" : brs[0];
+
+  const chip = (key, label, val, sub) => {
+    const on = reportScope_ === key;
+    return `<button type="button" data-scope="${escapeHtml(key)}" class="report-scope-chip border-2 rounded-full px-3.5 py-1.5 text-sm font-bold flex items-center gap-1.5 ${on ? (key === "ALL" ? "bg-indigo-900 border-indigo-900 text-white" : "bg-emerald-700 border-emerald-700 text-white") : "bg-white border-gray-200 text-gray-700 hover:border-emerald-400"}">
+      ${label}${val != null ? `<span class="text-xs font-semibold tabular-nums ${on ? "text-white/80" : "text-gray-400"}">${val}</span>` : ""}${sub || ""}</button>`;
+  };
+  const own = getBranchCode();
+  const isAdmin = !!currentStaff && isAdminRole(currentStaff.role);
+  const parts = [];
+  if (brs.length > 1) {
+    const allTot = loaded.reduce((s, b) => s + reportDayTotal_(reportAll_.by[b]), 0);
+    parts.push(chip("ALL", "ทั้งหมด" + (isAdmin ? "" : " (" + brs.join("+") + ")"), loaded.length ? formatMoney(allTot) : null));
+  }
+  brs.forEach((b) => {
+    const s = reportAll_.by[b];
+    const val = s ? formatMoney(reportDayTotal_(s)) : reportAll_.err[b] ? "⚠️" : "…";
+    const ro = b !== own && !isAdmin ? ' <span class="text-[10px] font-bold bg-sky-100 text-sky-700 rounded-full px-1.5">อ่านอย่างเดียว</span>' : "";
+    parts.push(chip(b, escapeHtml(b), val, ro));
+  });
+  document.getElementById("reportScopeChips").innerHTML = parts.join("");
+  const errs = Object.keys(reportAll_.err);
+  const at = reportAll_.at ? new Date(reportAll_.at) : null;
+  document.getElementById("reportLoadStatus").innerHTML = (loaded.length
+    ? `<span class="text-emerald-700 font-semibold">✓ โหลดแล้ว ${loaded.length} สาขา</span> · ${escapeHtml(holdFmtD_(reportAll_.date))}${at ? " · " + String(at.getHours()).padStart(2, "0") + ":" + String(at.getMinutes()).padStart(2, "0") : ""}`
+    : "") + (errs.length ? ` <span class="text-red-600 font-semibold">⚠️ ${escapeHtml(errs.map((b) => b + ": " + reportAll_.err[b]).join(" · "))}</span>` : "");
+
+  const want = reportScope_ === "ALL" ? loaded : loaded.filter((b) => b === reportScope_);
+  if (!want.length) {
+    document.getElementById("reportContent").classList.add("hidden");
+    document.getElementById("reportEmptyState").classList.remove("hidden");
+    document.getElementById("reportEmptyState").querySelector("p").textContent = reportAll_.err[reportScope_] ? "โหลดสาขา " + reportScope_ + " ไม่สำเร็จ — กด 🔄 โหลดใหม่" : "ยังไม่มีข้อมูล";
+    return;
+  }
+  const summary = reportScope_ === "ALL" ? reportMerged_(want) : reportTagged_(want[0]);
+  lastDailySummary = summary;
+  renderDailySummary(summary);
+}
+
+/* ---------- ปุ่มในตารางรายการขาย (แทนแท็บ Transactions) ---------- */
+function reportCanEditBranch_(br) {
+  if (!hasTabPermission("transactions")) return false;
+  return br === getBranchCode() || (!!currentStaff && isAdminRole(currentStaff.role));
+}
+function reportBillActionsHtml_(b) {
+  const btn = "rep-act text-[11px] font-semibold border rounded-md px-1.5 py-0.5 leading-tight";
+  if (b.isWsPay) {
+    return hasTabPermission("ws") ? `<div class="flex gap-1 mt-1"><button type="button" class="${btn} border-lime-300 bg-lime-50 text-lime-800" data-act="ws">🏷️ ไปแท็บ WS</button></div>` : "";
+  }
+  const br = b.branch || "";
+  const tx = escapeHtml(b.transactionId || "");
+  const can = reportCanEditBranch_(br);
+  return `<div class="flex gap-1 mt-1 flex-wrap">
+    <button type="button" class="${btn} border-gray-200 bg-white text-gray-600" data-act="print" data-tx="${tx}" data-br="${escapeHtml(br)}" title="พิมพ์บิล">🖨️</button>
+    ${can ? `<button type="button" class="${btn} border-amber-300 bg-amber-50 text-amber-800" data-act="edit" data-tx="${tx}" data-br="${escapeHtml(br)}" title="แก้บิล (ขอ PIN Master)">✏️ แก้</button>
+    <button type="button" class="${btn} border-red-200 bg-red-50 text-red-700" data-act="void" data-tx="${tx}" data-br="${escapeHtml(br)}" data-total="${Number(b.billTotal) || 0}" title="ขอยกเลิกบิล">🗑</button>`
+      : (hasTabPermission("transactions") ? '<span class="text-[10px] text-gray-400 self-center">🔒 อ่านอย่างเดียว</span>' : "")}
+  </div>`;
+}
+async function reportGetTxBills_(br, force) {
+  const date = reportAll_.date || document.getElementById("reportDateInput").value;
+  const key = br + "|" + date;
+  const c = reportTxCache_[key];
+  if (!force && c && Date.now() - c.at < 60000) return c.bills;
+  const response = await fetch(getAppsScriptUrl(), {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action: "getTransactions", pin: currentStaff.pin, branch: getBranchCode(), date: date, viewBranch: br })
+  });
+  const result = await response.json();
+  if (!result || result.status !== "success") throw new Error((result && result.message) || "โหลดบิลไม่สำเร็จ");
+  reportTxCache_[key] = { at: Date.now(), bills: result.bills || [] };
+  return reportTxCache_[key].bills;
+}
+async function onReportBillAct_(e) {
+  const b = e.target.closest(".rep-act");
+  if (!b) return;
+  const act = b.dataset.act;
+  if (act === "ws") { const t = document.querySelector('.tab-btn[data-tab="ws"]'); if (t) t.click(); return; }
+  const tx = b.dataset.tx, br = b.dataset.br;
+  if (act === "void") {
+    reportBillCtx_ = { branch: br };
+    openVoidModal(tx, Number(b.dataset.total) || 0);
+    return;
+  }
+  b.disabled = true;
+  try {
+    const bills = await reportGetTxBills_(br, act === "edit");
+    const bill = bills.find((x) => x.transactionId === tx);
+    if (!bill) throw new Error("ไม่พบบิล " + tx + " (อาจถูกยกเลิกแล้ว — กด 🔄 โหลดใหม่)");
+    if (act === "print") { openBillPreview(buildCartBillObject_(false, bill)); return; }
+    if (act === "edit") {
+      lastLoadedBills = bills; // startEditingBill หาบิลจากตัวแปรนี้ (เหมือนแท็บ Transactions)
+      reportBillCtx_ = { branch: br };
+      startEditingBill(tx);
+    }
+  } catch (err) {
+    showToast(err.message, "error");
+  } finally {
+    b.disabled = false;
+  }
+}
+// เรียกหลังแก้บิล/ยกเลิกบิลสำเร็จ → กลับหน้า Report แล้วโหลดเฉพาะสาขานั้นใหม่
+function reportAfterBillChange_(kind) {
+  const ctx = reportBillCtx_;
+  reportBillCtx_ = null;
+  if (!ctx) return;
+  if (kind === "edit") {
+    reportReloadOnly_ = ctx.branch;
+    const t = document.querySelector('.tab-btn[data-tab="reports"]');
+    if (t) t.click(); else reportLoadAll_(ctx.branch);
+  } else {
+    reportLoadAll_(ctx.branch);
+  }
+}
+
+function setupReportScope_() {
+  document.getElementById("reportScopeChips").addEventListener("click", (e) => {
+    const c = e.target.closest(".report-scope-chip");
+    if (!c) return;
+    reportScope_ = c.dataset.scope;
+    try { localStorage.setItem("reportScope_v1", reportScope_); } catch (err) { /* ไม่มี storage */ }
+    renderReportScope_();
+  });
+  document.getElementById("reportDateInput").addEventListener("change", () => reportLoadAll_());
+  document.getElementById("reportBillsList").addEventListener("click", onReportBillAct_);
+}
+
 function loadReportsTabData() {
+  if (reportViewMode !== "master") { reportLoadAll_(); return; } // v2026.12.28-a โหลดทุกสาขาที่ดูได้
   if (reportViewMode === "master") {
     loadMasterReport();
   } else {
@@ -12604,6 +12884,7 @@ async function submitVoidSale() {
     showToast(result.message || "ยกเลิกบิลเรียบร้อยแล้ว", "success");
     closeVoidModal();
     loadTransactionsForDate(); // refresh the list so the voided status shows immediately
+    reportAfterBillChange_("void"); // v2026.12.28-a
   } catch (err) {
     console.error(err);
     showVoidModalError(err.message);
@@ -27216,6 +27497,7 @@ async function init() {
   document.getElementById("logoutBtn").addEventListener("click", logout);
   document.getElementById("loadReportBtn").addEventListener("click", loadReportsTabData);
   document.getElementById("toggleMasterReportBtn").addEventListener("click", toggleReportView);
+  setupReportScope_(); // v2026.12.28-a
   document.getElementById("loadTransactionsBtn").addEventListener("click", loadTransactionsForDate);
   document.getElementById("saveOpeningFloatBtn").addEventListener("click", saveOpeningFloatSetting);
   document.getElementById("savePreOrderBankInfoBtn").addEventListener("click", savePreOrderBankInfoSetting);
