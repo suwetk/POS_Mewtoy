@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <!--
   POS Mewtoy หน้าบ้าน — ประวัติเวอร์ชัน (ล่าสุดก่อน)
+  v2026.12.29-a (29 Dec 26) 🚫 แจ้งของหมด จากหน้า Report: ☰ ของบิล → "🚫 แจ้งของหมด…" → ติ๊กสินค้า + หมดทุกช่องทาง/เฉพาะสาขา (mockup_soldout_v2026.12.29-a แบบ B)
+    · เก็บแท็บ SoldOut ในไฟล์ Sales_History · ป้าย 🚫 แดงที่แถวสินค้า · ยกเลิกได้ (คนแจ้ง/Master) · ไม่แตะสต็อก · ต้องอัป pos_backend 2026-12-29-a-soldout
   v2026.12.28-b (28 Dec 26) ตารางรายการขาย Report: ช่องบิลกว้างขึ้น แถวเตี้ยลง · ปุ่ม ☰ (พื้นดำ) ข้างเลขบิล = เมนู พิมพ์/แก้/ขอยกเลิก (mockup_report_rows_v2026.12.28-d แบบ 3) · backend เดิม 2026-12-28-a-report
   v2026.12.28-a (28 Dec 26) 📊 Report ใหม่ (mockup_report_v2026.12.28-b · Wing ตอบ 28 Dec 26) · ต้องอัป pos_backend 2026-12-28-a-report
     · เปิดแท็บ Report = โหลดเองทุกสาขาที่ดูได้พร้อมกัน → ชิป ทั้งหมด / M1 / M4 … สลับได้ทันที ไม่โหลดซ้ำ · จำชิปที่เลือกไว้
@@ -550,7 +552,7 @@
         <span class="ttl">Retail POS System</span>
         <!-- เลขเวอร์ชันหน้าเว็บ — ไว้เช็กว่าเครื่องนี้โหลดไฟล์ล่าสุดแล้วหรือยัง
              (เปลี่ยนทุกครั้งที่ส่งไฟล์ใหม่) -->
-        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.28-b</span>
+        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.29-a</span>
       </div>
       <div class="flex-1"></div>
 
@@ -4778,6 +4780,31 @@
 </div>
 
 <!-- ===== 🚚 จัดส่ง: แก้ผู้รับ / Remark ===== -->
+<!-- ===== v2026.12.29-a 🚫 แจ้งของหมด (จากเมนู ☰ หน้า Report) ===== -->
+<div id="soModal" class="fixed inset-0 bg-black/50 z-[121] hidden flex items-center justify-center p-4">
+  <div class="bg-white rounded-xl shadow-xl w-full max-w-md max-h-[92vh] overflow-y-auto">
+    <div class="flex items-center justify-between px-5 py-3 border-b">
+      <h3 class="font-semibold text-gray-800 text-lg">🚫 แจ้งของหมด <span id="soModalTx" class="text-sm text-gray-400 font-normal"></span></h3>
+      <button id="soCloseBtn" type="button" class="text-gray-400 hover:text-gray-600 text-xl"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="px-5 py-4 flex flex-col gap-2 text-sm">
+      <div class="text-xs text-gray-500">ติ๊กตัวที่หมด — แจ้งไว้เฉยๆ ยังไม่แก้สต็อก/ไม่ปิดขายให้</div>
+      <div id="soModalItems" class="flex flex-col gap-1.5"></div>
+      <div class="text-xs font-bold text-gray-600 mt-1">หมดแค่ไหน</div>
+      <div class="flex gap-2 flex-wrap">
+        <button id="soScopeAll" type="button" class="border-2 rounded-lg px-3 py-1.5 text-sm font-semibold">หมดทุกช่องทาง</button>
+        <button id="soScopeBr" type="button" class="border-2 rounded-lg px-3 py-1.5 text-sm font-semibold">หมดเฉพาะสาขา</button>
+      </div>
+      <div class="text-[11px] text-gray-400">ทุกช่องทาง = หน้าร้าน + Store + Shopee + เว็บ · เฉพาะสาขา = สาขาของบิลนี้ (สาขาอื่นอาจยังมี)</div>
+      <label class="text-xs font-bold text-gray-600">หมายเหตุ (ไม่บังคับ)<input id="soNote" type="text" maxlength="300" placeholder="เช่น ตัวโชว์ก็ไม่มี" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal"></label>
+      <p id="soError" class="hidden text-sm text-red-600"></p>
+    </div>
+    <div class="flex justify-end gap-2 px-5 py-3 border-t">
+      <button id="soCancelBtn" type="button" class="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-sm font-semibold">ปิด</button>
+      <button id="soOkBtn" type="button" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-40 text-white text-sm font-semibold">🚫 แจ้งหมด</button>
+    </div>
+  </div>
+</div>
 <!-- ===== v2026.12.27-a 📦 ให้ของฝาก ===== -->
 <div id="holdPickModal" class="fixed inset-0 bg-black/50 z-[116] hidden flex items-center justify-center p-4">
   <div class="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[92vh] overflow-y-auto">
@@ -10084,6 +10111,7 @@ function renderDailySummary(summary) {
   document.getElementById("wsAdvanceSalesStatusLabel").textContent = wsAdv.available ? "" : "ยังไม่เชื่อมไฟล์ PM";
 
   reportPrePoCards = summary.prePoCards || {}; // รูปใบจองให้ลูกค้า (2026-10-20)
+  reportSetSoldOut_(summary.soldOut); // v2026.12.29-a ป้าย 🚫 แจ้งหมด
   renderReportPickupCard_(summary);
   renderReportPoFollowCard_(summary);
   renderReportShipCard_(summary);
@@ -11306,7 +11334,7 @@ function renderReportBillsTable_() {
         <td class="pl-1 pr-1.5 ${isFirst ? "pt-1" : "pt-0"} ${isLast ? "pb-1" : "pb-0"} ${typeStyle ? typeStyle.row : ""}">
           <div class="flex items-baseline gap-1">
             <span class="text-gray-400 flex-shrink-0 text-right" style="font-size:.7em;width:1.1em">${ii + 1}.</span>
-            ${recTag}
+            ${recTag}${soTagHtml_(barcode)}
             <span class="flex-1 min-w-0 text-gray-900 font-medium whitespace-nowrap overflow-hidden text-ellipsis" title="${escapeHtml(barcode + " " + (it.name || ""))}">${barcode ? bcCopyBtn_(barcode, "sm") + " " : ""}${escapeHtml(it.name || "")}</span>
             <span class="flex-shrink-0 ${qty > 1 ? "bg-orange-600 text-white" : "bg-gray-100 text-gray-500"} font-bold rounded-full text-center" style="font-size:.75em;min-width:1.8em;padding:0 .35em">${qty}</span>
             <span class="flex-shrink-0 text-gray-400 text-right" style="font-size:.78em;width:3.7em">${formatMoneySmart_(it.price)}</span>
@@ -11793,10 +11821,12 @@ function openReportBillMenu_(btn) {
   let html = "";
   if (d.ws === "1") {
     html = hasTabPermission("ws") ? item("ws", "🏷️ ไปแท็บ WS (แก้/รับชำระ)") : '<div class="px-3 py-1.5 text-gray-400">🔒 บิลพ่อค้าส่ง — ดูที่แท็บ WS</div>';
+    html += item("soldout", "🚫 แจ้งของหมด…", "text-red-700 border-t mt-1 pt-2"); // v2026.12.29-a
   } else {
     html = item("print", "🖨️ พิมพ์บิล");
     if (reportCanEditBranch_(d.br)) html += item("edit", "✏️ แก้บิล", "text-amber-800") + item("void", "🗑 ขอยกเลิกบิล", "text-red-700");
     else html += '<div class="px-3 py-1.5 text-gray-400 text-xs">🔒 อ่านอย่างเดียว</div>';
+    html += item("soldout", "🚫 แจ้งของหมด…", "text-red-700 border-t mt-1 pt-2"); // v2026.12.29-a ทุกคนแจ้งได้
   }
   m.innerHTML = `<div class="px-3 pt-1 pb-1.5 text-[11px] text-gray-400 border-b mb-1">${escapeHtml(d.tx)}</div>` + html;
   m.classList.remove("hidden");
@@ -11805,6 +11835,125 @@ function openReportBillMenu_(btn) {
   const top = r.bottom + 4 + mh > window.innerHeight ? Math.max(4, r.top - mh - 4) : r.bottom + 4;
   m.style.top = top + "px";
   m.style.left = Math.min(r.left, window.innerWidth - mw - 8) + "px";
+}
+
+/* ---------- v2026.12.29-a 🚫 แจ้งของหมด (เมนู ☰ ของบิล · mockup_soldout_v2026.12.29-a แบบ B) ----------
+   เก็บที่แท็บ SoldOut ในไฟล์ Sales_History (backend 2026-12-29-a-soldout) · แจ้งไว้เฉยๆ ไม่แตะสต็อก */
+let soldOutMap_ = {};   // barcode → [{ id, scope, branch, by, at, note, fromTx }]
+let soCtx_ = null;      // { tx, br, items, scope }
+function reportSetSoldOut_(list) {
+  const m = {}, seen = {};
+  (list || []).forEach((o) => {
+    if (!o || !o.barcode || seen[o.id]) return;
+    seen[o.id] = true;
+    (m[o.barcode] = m[o.barcode] || []).push(o);
+  });
+  soldOutMap_ = m;
+}
+function soScopeLabel_(scope) { return scope === "all" ? "หมดทุกช่องทาง" : "หมดเฉพาะ " + scope; }
+function soTagHtml_(barcode) {
+  const ls = soldOutMap_[String(barcode || "")];
+  if (!ls || !ls.length) return "";
+  const all = ls.some((o) => o.scope === "all");
+  const label = all ? "🚫 หมดทุกช่องทาง" : "🚫 หมด " + ls.map((o) => o.scope).join("/");
+  const tip = ls.map((o) => soScopeLabel_(o.scope) + " · " + o.by + " " + holdFmtDT_(o.at) + (o.note ? " · " + o.note : "")).join("\n");
+  return `<span class="flex-shrink-0 bg-red-100 text-red-700 border border-red-200 font-bold rounded px-1 mr-1" style="font-size:.66em" title="${escapeHtml(tip)}">${label}</span>`;
+}
+function openSoldOutModal_(tx, br) {
+  const b = (reportBillsState.bills || []).find((x) => x.transactionId === tx && (x.branch || "") === (br || ""))
+    || (reportBillsState.bills || []).find((x) => x.transactionId === tx);
+  if (!b) { showToast("ไม่พบบิล " + tx, "error"); return; }
+  const seen = {};
+  const items = (b.items || []).filter((it) => {
+    const bc = String(it.barcode || "").trim();
+    if (!bc || seen[bc] || SHIP_FEE_BARCODES.indexOf(bc) !== -1) return false;
+    seen[bc] = true;
+    return true;
+  }).map((it) => ({ barcode: String(it.barcode).trim(), name: String(it.name || "") }));
+  if (!items.length) { showToast("บิลนี้ไม่มีสินค้าที่มีบาร์โค้ด", "error"); return; }
+  const branchOfBill = b.branch || br || getBranchCode();
+  soCtx_ = { tx: tx, br: branchOfBill, items: items, scope: "all", checked: new Set(items.length === 1 && !soldOutMap_[items[0].barcode] ? [items[0].barcode] : []) };
+  document.getElementById("soModalTx").textContent = tx;
+  document.getElementById("soScopeBr").textContent = "หมดเฉพาะ " + branchOfBill;
+  document.getElementById("soNote").value = "";
+  document.getElementById("soError").classList.add("hidden");
+  renderSoldOutModal_();
+  document.getElementById("soModal").classList.remove("hidden");
+}
+function renderSoldOutModal_() {
+  const c = soCtx_;
+  if (!c) return;
+  const isAdmin = !!currentStaff && isAdminRole(currentStaff.role);
+  document.getElementById("soModalItems").innerHTML = c.items.map((it) => {
+    const ls = soldOutMap_[it.barcode] || [];
+    const done = ls.some((o) => o.scope === "all" || o.scope === c.scope); // แจ้งแล้ว (ทุกช่องทาง หรือขอบเขตเดียวกัน)
+    if (done) c.checked.delete(it.barcode);
+    const info = ls.map((o) => `<div class="text-[11px] text-red-700 flex items-center gap-1 flex-wrap">🚫 ${escapeHtml(soScopeLabel_(o.scope))} · ${escapeHtml(o.by)} ${escapeHtml(holdFmtDT_(o.at))}${o.note ? " · " + escapeHtml(o.note) : ""}
+        ${(currentStaff && o.by === currentStaff.name) || isAdmin ? `<button type="button" class="so-cancel text-[11px] underline text-gray-500 hover:text-gray-800" data-id="${escapeHtml(o.id)}">ยกเลิกแจ้ง</button>` : ""}</div>`).join("");
+    return `<label class="flex items-start gap-2 border rounded-lg px-2.5 py-1.5 ${c.checked.has(it.barcode) ? "border-red-400 bg-red-50" : "border-gray-200"} ${done ? "opacity-70" : "cursor-pointer"}">
+      <input type="checkbox" class="so-chk w-4 h-4 mt-0.5 accent-red-600" data-bc="${escapeHtml(it.barcode)}" ${c.checked.has(it.barcode) ? "checked" : ""} ${done ? "disabled" : ""}>
+      <span class="min-w-0 flex-1"><span class="font-mono text-[11px] text-blue-700">${escapeHtml(it.barcode)}</span> <span class="font-semibold text-sm">${escapeHtml(it.name)}</span>${info}</span>
+    </label>`;
+  }).join("");
+  [["soScopeAll", "all"], ["soScopeBr", c.br]].forEach(([id, v]) => {
+    const on = c.scope === v;
+    const el = document.getElementById(id);
+    el.classList.toggle("border-red-500", on); el.classList.toggle("bg-red-50", on); el.classList.toggle("text-red-800", on);
+    el.classList.toggle("border-gray-200", !on);
+  });
+  const n = c.checked.size;
+  const ok = document.getElementById("soOkBtn");
+  ok.disabled = n === 0;
+  ok.textContent = n ? `🚫 แจ้งหมด ${n} รายการ` : "🚫 แจ้งหมด";
+}
+async function submitSoldOut_() {
+  const c = soCtx_;
+  if (!c || !c.checked.size) return;
+  const ok = document.getElementById("soOkBtn"), err = document.getElementById("soError");
+  ok.disabled = true;
+  try {
+    const res = await shipPost_({
+      action: "reportSoldOut", scope: c.scope, note: document.getElementById("soNote").value.trim(), fromTx: c.tx,
+      items: c.items.filter((it) => c.checked.has(it.barcode))
+    });
+    reportSetSoldOut_(res.soldOut);
+    document.getElementById("soModal").classList.add("hidden");
+    showToast(res.message || "แจ้งหมดแล้ว", "success");
+    renderReportBillsTable_();
+  } catch (e) {
+    err.textContent = e.message + (/action|Unknown|ไม่รู้จัก/i.test(e.message) ? " (ต้องอัป pos_backend 2026-12-29-a-soldout)" : "");
+    err.classList.remove("hidden");
+  } finally {
+    ok.disabled = false;
+  }
+}
+async function cancelSoldOut_(id) {
+  if (!confirm("ยกเลิกแจ้งหมดรายการนี้?")) return;
+  try {
+    const res = await shipPost_({ action: "cancelSoldOut", id: id });
+    reportSetSoldOut_(res.soldOut);
+    showToast(res.message || "ยกเลิกแล้ว", "success");
+    renderSoldOutModal_();
+    renderReportBillsTable_();
+  } catch (e) { showToast(e.message, "error"); }
+}
+function setupSoldOut_() {
+  ["soCloseBtn", "soCancelBtn"].forEach((id) => document.getElementById(id).addEventListener("click", () => document.getElementById("soModal").classList.add("hidden")));
+  document.getElementById("soModal").addEventListener("click", (e) => { if (e.target.id === "soModal") e.target.classList.add("hidden"); });
+  document.getElementById("soOkBtn").addEventListener("click", submitSoldOut_);
+  document.getElementById("soScopeAll").addEventListener("click", () => { if (soCtx_) { soCtx_.scope = "all"; renderSoldOutModal_(); } });
+  document.getElementById("soScopeBr").addEventListener("click", () => { if (soCtx_) { soCtx_.scope = soCtx_.br; renderSoldOutModal_(); } });
+  const box = document.getElementById("soModalItems");
+  box.addEventListener("change", (e) => {
+    const c = e.target.closest(".so-chk");
+    if (!c || !soCtx_) return;
+    if (c.checked) soCtx_.checked.add(c.dataset.bc); else soCtx_.checked.delete(c.dataset.bc);
+    renderSoldOutModal_();
+  });
+  box.addEventListener("click", (e) => {
+    const x = e.target.closest(".so-cancel");
+    if (x) { e.preventDefault(); cancelSoldOut_(x.dataset.id); }
+  });
 }
 
 async function reportGetTxBills_(br, force) {
@@ -11828,6 +11977,7 @@ async function onReportBillAct_(e) {
   const act = b.dataset.act;
   if (act === "ws") { const t = document.querySelector('.tab-btn[data-tab="ws"]'); if (t) t.click(); return; }
   const tx = b.dataset.tx, br = b.dataset.br;
+  if (act === "soldout") { openSoldOutModal_(tx, br); return; } // v2026.12.29-a
   if (act === "void") {
     reportBillCtx_ = { branch: br };
     openVoidModal(tx, Number(b.dataset.total) || 0);
@@ -27555,6 +27705,7 @@ async function init() {
   document.getElementById("loadReportBtn").addEventListener("click", loadReportsTabData);
   document.getElementById("toggleMasterReportBtn").addEventListener("click", toggleReportView);
   setupReportScope_(); // v2026.12.28-a
+  setupSoldOut_(); // v2026.12.29-a
   document.getElementById("loadTransactionsBtn").addEventListener("click", loadTransactionsForDate);
   document.getElementById("saveOpeningFloatBtn").addEventListener("click", saveOpeningFloatSetting);
   document.getElementById("savePreOrderBankInfoBtn").addEventListener("click", savePreOrderBankInfoSetting);
