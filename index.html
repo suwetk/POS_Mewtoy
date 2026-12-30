@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <!--
   POS Mewtoy หน้าบ้าน — ประวัติเวอร์ชัน (ล่าสุดก่อน)
+  v2026.12.31-a (31 Dec 26) 📈 สรุปประจำปี ในหน้า "สรุปยอดขายทุกช่องทาง" (Master) — mockup_annual_v2026.12.31-a แบบ B (ตารางขึ้นก่อน กราฟล่าง)
+    · ยอดรายเดือนแยก หน้าร้าน/ออกบูท/Shopee/เว็บ/WS(/Lazada) เทียบปีก่อน · ‹ ปี › เลือกปีได้ · ต้องอัป pos_backend 2026-12-31-a-annual
+    · เดือนก่อนมีระบบ กรอกเองที่แท็บ AnnualManual (Sales_History) · ไม่เขียนข้อมูลใดๆ
   v2026.12.29-a (29 Dec 26) 🚫 แจ้งของหมด จากหน้า Report: ☰ ของบิล → "🚫 แจ้งของหมด…" → ติ๊กสินค้า + หมดทุกช่องทาง/เฉพาะสาขา (mockup_soldout_v2026.12.29-a แบบ B)
     · เก็บแท็บ SoldOut ในไฟล์ Sales_History · ป้าย 🚫 แดงที่แถวสินค้า · ยกเลิกได้ (คนแจ้ง/Master) · ไม่แตะสต็อก · ต้องอัป pos_backend 2026-12-29-a-soldout
   v2026.12.28-b (28 Dec 26) ตารางรายการขาย Report: ช่องบิลกว้างขึ้น แถวเตี้ยลง · ปุ่ม ☰ (พื้นดำ) ข้างเลขบิล = เมนู พิมพ์/แก้/ขอยกเลิก (mockup_report_rows_v2026.12.28-d แบบ 3) · backend เดิม 2026-12-28-a-report
@@ -552,7 +555,7 @@
         <span class="ttl">Retail POS System</span>
         <!-- เลขเวอร์ชันหน้าเว็บ — ไว้เช็กว่าเครื่องนี้โหลดไฟล์ล่าสุดแล้วหรือยัง
              (เปลี่ยนทุกครั้งที่ส่งไฟล์ใหม่) -->
-        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.29-a</span>
+        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.31-a</span>
       </div>
       <div class="flex-1"></div>
 
@@ -4208,12 +4211,23 @@
         </h2>
         <p class="text-xs text-gray-400 mt-0.5">Shopee / Lazada / Web (Mewtoy) / WS / หน้าร้าน — หน้าแยกต่างหาก ไม่เกี่ยวกับ Report เดิม</p>
       </div>
-      <div class="flex items-center gap-1 bg-white rounded-lg shadow px-2 py-1.5">
+      <div class="flex items-center gap-1 bg-white rounded-lg shadow p-1" id="csViewTabs">
+        <button type="button" data-csv="month" class="text-sm font-semibold px-3 py-1.5 rounded-md border bg-indigo-600 text-white border-indigo-600">📅 รายวัน</button>
+        <button type="button" data-csv="year" class="text-sm font-semibold px-3 py-1.5 rounded-md border bg-white text-gray-700">📈 สรุปประจำปี</button>
+      </div>
+      <div id="csYearNav" class="hidden flex items-center gap-1 bg-white rounded-lg shadow px-2 py-1.5">
+        <button id="anPrevYearBtn" type="button" class="w-8 h-8 rounded-md hover:bg-gray-100 text-gray-500 font-bold">‹</button>
+        <span id="anYearLabel" class="font-semibold text-sm min-w-[110px] text-center">—</span>
+        <button id="anNextYearBtn" type="button" class="w-8 h-8 rounded-md hover:bg-gray-100 text-gray-500 font-bold">›</button>
+      </div>
+      <div id="csMonthNav" class="flex items-center gap-1 bg-white rounded-lg shadow px-2 py-1.5">
         <button id="csPrevMonthBtn" type="button" class="w-8 h-8 rounded-md hover:bg-gray-100 text-gray-500 font-bold">‹</button>
         <span id="csMonthLabel" class="font-semibold text-sm min-w-[130px] text-center">—</span>
         <button id="csNextMonthBtn" type="button" class="w-8 h-8 rounded-md hover:bg-gray-100 text-gray-500 font-bold">›</button>
       </div>
     </div>
+
+    <div id="csYearView" class="hidden flex flex-col gap-4"></div>
 
     <div id="csEmptyState" class="bg-white rounded-xl shadow p-8 text-center text-gray-400">
       <i class="fa-solid fa-spinner fa-spin text-2xl mb-3"></i>
@@ -9363,7 +9377,7 @@ function setupTabs() {
 
       // Same idea for "สรุปยอดขายทุกช่องทาง" (2026-10) — reload the
       // currently-selected month every time the tab is opened.
-      if (target === "channelsales") loadChannelSalesMonth();
+      if (target === "channelsales") { if (csView === "year") loadAnnualSummary_(); else loadChannelSalesMonth(); } // v2026.12.31-a
 
       // Same idea for "🏬 เบิกของ" — refresh every time it's opened, so
       // another branch's request (or Store picking/closing) shows up
@@ -12211,6 +12225,7 @@ function csTodayDateStr_() {
 }
 
 function setupChannelSalesTab() {
+  setupAnnualSummary_(); // v2026.12.31-a
   const now = new Date();
   csYear = now.getFullYear();
   csMonth = now.getMonth() + 1;
@@ -12219,6 +12234,143 @@ function setupChannelSalesTab() {
   const nextBtn = document.getElementById("csNextMonthBtn");
   if (prevBtn) prevBtn.addEventListener("click", () => shiftChannelSalesMonth(-1));
   if (nextBtn) nextBtn.addEventListener("click", () => shiftChannelSalesMonth(1));
+}
+
+
+/* =================================================================
+   v2026.12.31-a 📈 สรุปประจำปี (ในหน้า "สรุปยอดขายทุกช่องทาง" · Master) — mockup_annual_v2026.12.31-a แบบ B
+   ลำดับตาม Wing: ตัวเลขสรุป → ตารางรายเดือน (เทียบปีก่อน) → กราฟเส้น 2 ปี
+   ข้อมูลจาก backend getAnnualSummary (POS + ChannelSales + WS ที่รับจริง · แท็บ AnnualManual ทับรายเดือน)
+   ================================================================= */
+const AN_MON = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+const AN_CH = [["store", "หน้าร้าน"], ["event", "ออกบูท"], ["shopee", "Shopee"], ["web", "เว็บ"], ["ws", "WS"], ["lazada", "Lazada"]];
+let csView = "month";
+let anYear = new Date().getFullYear();
+let anData = null;
+let anSeq = 0;
+
+function setCsView_(v) {
+  csView = v;
+  document.querySelectorAll("[data-csv]").forEach((b) => {
+    const on = b.dataset.csv === v;
+    b.classList.toggle("bg-indigo-600", on); b.classList.toggle("text-white", on); b.classList.toggle("border-indigo-600", on);
+    b.classList.toggle("bg-white", !on); b.classList.toggle("text-gray-700", !on);
+  });
+  document.getElementById("csMonthNav").classList.toggle("hidden", v !== "month");
+  document.getElementById("csYearNav").classList.toggle("hidden", v !== "year");
+  document.getElementById("csYearView").classList.toggle("hidden", v !== "year");
+  if (v === "year") {
+    document.getElementById("csEmptyState").classList.add("hidden");
+    document.getElementById("csContent").classList.add("hidden");
+    loadAnnualSummary_();
+  } else {
+    loadChannelSalesMonth();
+  }
+}
+
+async function loadAnnualSummary_() {
+  if (!currentStaff) return;
+  const seq = ++anSeq;
+  document.getElementById("anYearLabel").textContent = "ปี " + anYear + " (" + String(anYear + 543).slice(2) + ")";
+  const box = document.getElementById("csYearView");
+  box.innerHTML = '<div class="bg-white rounded-xl shadow p-8 text-center text-gray-400"><i class="fa-solid fa-spinner fa-spin text-2xl mb-3"></i><p>กำลังรวมยอดทั้งปี…</p></div>';
+  try {
+    const res = await shipPost_({ action: "getAnnualSummary", year: anYear });
+    if (seq !== anSeq) return;
+    anData = res;
+    renderAnnualSummary_();
+  } catch (e) {
+    if (seq !== anSeq) return;
+    box.innerHTML = `<div class="bg-white rounded-xl shadow p-8 text-center text-red-600">โหลดไม่สำเร็จ: ${escapeHtml(e.message)}${/action|Unknown|ไม่รู้จัก/i.test(e.message) ? "<br>(ต้องอัป pos_backend 2026-12-31-a-annual)" : ""}</div>`;
+  }
+}
+
+function anFmt_(n) { return Math.round(Number(n) || 0).toLocaleString("en-US"); }
+
+function renderAnnualSummary_() {
+  const d = anData, cur = d.months || [], prev = d.prevMonths || [];
+  const now = new Date(), curY = now.getFullYear(), curM = now.getMonth() + 1;
+  const isFuture = (m) => d.year > curY || (d.year === curY && m > curM);
+  const tot = (arr) => arr.reduce((s, r) => s + (Number(r.total) || 0), 0);
+  const yTot = tot(cur), pTot = tot(prev);
+  const filled = cur.filter((r) => r.total > 0);
+  const best = filled.length ? filled.reduce((a, b) => (b.total > a.total ? b : a)) : null;
+  const worst = filled.length ? filled.reduce((a, b) => (b.total < a.total ? b : a)) : null;
+  // เทียบปีก่อนแบบเดือนต่อเดือน (เฉพาะเดือนที่ปีนี้มีข้อมูล) กันยอดปีนี้ยังไม่ครบปีไปเทียบกับทั้งปี
+  const pSame = filled.reduce((s, r) => s + (Number(prev[r.month - 1] && prev[r.month - 1].total) || 0), 0);
+  const g = pSame > 0 ? (yTot / pSame - 1) * 100 : null;
+  const showLaz = cur.concat(prev).some((r) => r.lazada > 0);
+  const chs = AN_CH.filter(([k]) => k !== "lazada" || showLaz);
+  const kpi = (l, v, s) => `<div class="border rounded-lg px-3 py-2"><div class="text-[11.5px] text-gray-500">${l}</div><div class="text-xl font-extrabold tabular-nums">${v}</div><div class="text-[11.5px] text-gray-500">${s}</div></div>`;
+  const gHtml = (x) => x === null ? '<span class="text-gray-400">–</span>' : `<span class="${x >= 0 ? "text-emerald-700" : "text-orange-700"} font-bold">${x >= 0 ? "▲" : "▼"} ${Math.abs(x).toFixed(1)}%</span>`;
+
+  // ---- ตาราง ----
+  const rows = cur.map((r, i) => {
+    const p = prev[i] || { total: 0 };
+    const fut = isFuture(r.month);
+    const gg = r.total > 0 && p.total > 0 ? (r.total / p.total - 1) * 100 : null;
+    const w = gg === null ? 0 : Math.min(Math.abs(gg), 60) / 60 * 70;
+    const src = r.source === "manual" ? `<span class="text-[10px] font-bold bg-amber-100 text-amber-800 rounded px-1 ml-1" title="กรอกเองในแท็บ AnnualManual${r.note ? " · " + escapeHtml(r.note) : ""}">กรอกเอง</span>` : "";
+    const chCells = chs.map(([k]) => `<td class="px-2 py-1.5 text-right ${fut ? "text-gray-300" : r[k] ? "" : "text-gray-300"}">${fut || (r.totalOnly) ? (r.totalOnly && !fut ? '<span class="text-gray-300">·</span>' : "–") : r[k] ? anFmt_(r[k]) : "–"}</td>`).join("");
+    return `<tr class="border-t border-gray-100 ${fut ? "text-gray-300" : ""}">
+      <td class="px-2 py-1.5 whitespace-nowrap">${AN_MON[i]} ${String(d.year + 543).slice(2)}${src}</td>${chCells}
+      <td class="px-2 py-1.5 text-right font-bold ${fut ? "" : "text-gray-900"}">${fut ? "–" : anFmt_(r.total)}</td>
+      <td class="px-2 py-1.5 text-right text-gray-500">${p.total ? anFmt_(p.total) : "–"}</td>
+      <td class="px-2 py-1.5 whitespace-nowrap">${gg === null ? '<span class="text-gray-300">–</span>' : `<span class="inline-block align-middle rounded-full mr-1.5" style="width:${w}px;height:7px;background:${gg >= 0 ? "#00b894" : "#f47230"}"></span>${gHtml(gg)}`}</td></tr>`;
+  }).join("");
+  const colTot = (k) => cur.reduce((s, r) => s + (Number(r[k]) || 0), 0);
+  const table = `<div class="overflow-x-auto"><table class="w-full text-[13px] tabular-nums">
+    <thead><tr class="text-[11.5px] text-gray-500 border-b"><th class="px-2 py-1.5 text-left">เดือน</th>${chs.map(([, l]) => `<th class="px-2 py-1.5 text-right">${l}</th>`).join("")}
+      <th class="px-2 py-1.5 text-right text-gray-800">รวม ${d.year}</th><th class="px-2 py-1.5 text-right">${d.prevYear}</th><th class="px-2 py-1.5 text-left">เทียบปีก่อน</th></tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr class="border-t-2 border-gray-300 font-extrabold"><td class="px-2 py-2">รวมทั้งปี</td>${chs.map(([k]) => `<td class="px-2 py-2 text-right">${anFmt_(colTot(k))}</td>`).join("")}
+      <td class="px-2 py-2 text-right">${anFmt_(yTot)}</td><td class="px-2 py-2 text-right text-gray-500">${anFmt_(pTot)}</td><td class="px-2 py-2">${gHtml(g)}</td></tr></tfoot></table></div>`;
+
+  // ---- กราฟเส้น 2 ปี ----
+  const W = 760, H = 280, P = { l: 48, r: 56, t: 14, b: 26 };
+  const maxV = Math.max(1, ...cur.map((r) => r.total), ...prev.map((r) => r.total));
+  const pow = Math.pow(10, Math.floor(Math.log10(maxV))), max = Math.ceil(maxV / pow / 0.5) * 0.5 * pow;
+  const X = (i) => P.l + (W - P.l - P.r) * i / 11, Y = (v) => H - P.b - (H - P.t - P.b) * v / max;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="ยอดรายเดือน ${d.year} เทียบ ${d.prevYear}">`;
+  for (let i = 0; i <= 4; i++) { const v = max * i / 4, y = Y(v); svg += `<line x1="${P.l}" x2="${W - P.r}" y1="${y}" y2="${y}" stroke="#eef0f3"/><text x="${P.l - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="#6b7280">${(v / 1e6).toFixed(1)}M</text>`; }
+  const pathOf = (arr, futCut) => arr.map((r, i) => ({ r, i })).filter((o) => !(futCut && isFuture(o.r.month)) && o.r.total > 0)
+    .map((o, j) => (j ? "L" : "M") + X(o.i) + "," + Y(o.r.total)).join(" ");
+  svg += `<path d="${pathOf(prev, false)}" fill="none" stroke="#f47230" stroke-width="2"/><path d="${pathOf(cur, true)}" fill="none" stroke="#257de0" stroke-width="2.5"/>`;
+  cur.forEach((r, i) => {
+    const p = prev[i] || { total: 0 }, fut = isFuture(r.month);
+    if (p.total > 0) svg += `<circle cx="${X(i)}" cy="${Y(p.total)}" r="3.5" fill="#f47230" stroke="#fff" stroke-width="2"/>`;
+    if (!fut && r.total > 0) svg += `<circle cx="${X(i)}" cy="${Y(r.total)}" r="4" fill="#257de0" stroke="#fff" stroke-width="2"/>`;
+    const gg = r.total > 0 && p.total > 0 ? ((r.total / p.total - 1) * 100).toFixed(1) + "%" : "";
+    svg += `<rect x="${X(i) - 28}" y="${P.t}" width="56" height="${H - P.t - P.b}" fill="transparent"><title>${AN_MON[i]}\n${d.year}: ${fut ? "–" : anFmt_(r.total)}\n${d.prevYear}: ${anFmt_(p.total)}${gg ? "\nเทียบปีก่อน " + gg : ""}</title></rect>`;
+    svg += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#6b7280">${AN_MON[i]}</text>`;
+  });
+  const lastCur = [...cur].reverse().find((r) => !isFuture(r.month) && r.total > 0);
+  if (lastCur) svg += `<text x="${Math.min(X(lastCur.month - 1) + 8, W - P.r + 6)}" y="${Y(lastCur.total) - 8}" font-size="12" font-weight="700" fill="#111827">${d.year}</text>`;
+  if (prev[11] && prev[11].total) svg += `<text x="${W - P.r + 6}" y="${Y(prev[11].total) + 4}" font-size="12" fill="#6b7280">${d.prevYear}</text>`;
+  svg += "</svg>";
+
+  const manualN = cur.filter((r) => r.source === "manual").length;
+  document.getElementById("csYearView").innerHTML = `
+    <div class="bg-white rounded-xl shadow p-4"><div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      ${kpi("ยอดรวมทั้งปี " + d.year, anFmt_(yTot), g === null ? "ไม่มีข้อมูลปีก่อนให้เทียบ" : gHtml(g) + " เทียบช่วงเดียวกันปี " + d.prevYear)}
+      ${kpi("เฉลี่ยต่อเดือน", filled.length ? anFmt_(yTot / filled.length) : "–", filled.length + " เดือนที่มีข้อมูล")}
+      ${kpi("เดือนที่ขายได้มากสุด", best ? AN_MON[best.month - 1] : "–", best ? anFmt_(best.total) : "")}
+      ${kpi("เดือนที่น้อยสุด", worst ? AN_MON[worst.month - 1] : "–", worst ? anFmt_(worst.total) : "")}
+    </div></div>
+    <div class="bg-white rounded-xl shadow p-4"><h3 class="font-semibold text-gray-700 mb-2">ยอดรายเดือน ${d.year} เทียบ ${d.prevYear}</h3>${table}</div>
+    <div class="bg-white rounded-xl shadow p-4"><div class="flex items-center gap-4 flex-wrap mb-1"><h3 class="font-semibold text-gray-700">กราฟเทียบปี</h3>
+      <span class="text-xs text-gray-500"><i class="inline-block w-3 h-[3px] align-middle mr-1" style="background:#257de0"></i>${d.year}</span>
+      <span class="text-xs text-gray-500"><i class="inline-block w-3 h-[3px] align-middle mr-1" style="background:#f47230"></i>${d.prevYear}</span>
+      <span class="text-xs text-gray-400">ชี้ที่เดือนเพื่อดูตัวเลข</span></div>${svg}</div>
+    <div class="text-[11.5px] text-gray-500 leading-relaxed bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5">
+      ที่มาของยอด: หน้าร้าน/ออกบูท/เว็บ จากบิล POS (ไม่นับบิลยกเลิก) · Shopee/Lazada/เว็บ จากช่องกรอกในหน้ารายเดือน · WS = เงินที่รับจริง + เผื่อตกหล่น ·
+      เดือนก่อนมีระบบ (ก่อน ก.ย. 69) ใส่ยอดเองได้ที่แท็บ <b>AnnualManual</b> ในไฟล์ Sales_History (1 แถว = 1 เดือน · ใส่แยกช่องทางหรือแค่ "รวม") — เดือนที่มีแถวจะขึ้นป้าย <span class="font-bold bg-amber-100 text-amber-800 rounded px-1">กรอกเอง</span>${manualN ? " (ปีนี้ " + manualN + " เดือน)" : ""}</div>`;
+}
+
+function setupAnnualSummary_() {
+  document.querySelectorAll("[data-csv]").forEach((b) => b.addEventListener("click", () => setCsView_(b.dataset.csv)));
+  document.getElementById("anPrevYearBtn").addEventListener("click", () => { anYear -= 1; loadAnnualSummary_(); });
+  document.getElementById("anNextYearBtn").addEventListener("click", () => { anYear += 1; loadAnnualSummary_(); });
 }
 
 function shiftChannelSalesMonth(delta) {
