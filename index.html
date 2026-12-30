@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <!--
   POS Mewtoy หน้าบ้าน — ประวัติเวอร์ชัน (ล่าสุดก่อน)
+  v2026.12.31-b (31 Dec 26) ☁️ สำรองรายปีเป็น Google Sheet (Report › ปุ่มข้าง 💾 Backup Excel · Master) — mockup_yearbackup_v2026.12.31-b แบบ A
+    · 1 ไฟล์/ปี × 2 ที่ · แท็บ สรุปปี / 12 เดือน (1 แถว = 1 สินค้า + ข้อมูล Product_ID) / มัดจำ-จอง · กดทีละเดือน · ต้องอัป pos_backend 2026-12-31-b-backup
   v2026.12.31-a (31 Dec 26) 📈 สรุปประจำปี ในหน้า "สรุปยอดขายทุกช่องทาง" (Master) — mockup_annual_v2026.12.31-a แบบ B (ตารางขึ้นก่อน กราฟล่าง)
     · ยอดรายเดือนแยก หน้าร้าน/ออกบูท/Shopee/เว็บ/WS(/Lazada) เทียบปีก่อน · ‹ ปี › เลือกปีได้ · ต้องอัป pos_backend 2026-12-31-a-annual
     · เดือนก่อนมีระบบ กรอกเองที่แท็บ AnnualManual (Sales_History) · ไม่เขียนข้อมูลใดๆ
@@ -555,7 +557,7 @@
         <span class="ttl">Retail POS System</span>
         <!-- เลขเวอร์ชันหน้าเว็บ — ไว้เช็กว่าเครื่องนี้โหลดไฟล์ล่าสุดแล้วหรือยัง
              (เปลี่ยนทุกครั้งที่ส่งไฟล์ใหม่) -->
-        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.31-a</span>
+        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.31-b</span>
       </div>
       <div class="flex-1"></div>
 
@@ -3774,6 +3776,11 @@
               class="bg-white border-2 border-sky-600 text-sky-800 hover:bg-sky-50 rounded-lg px-4 py-2 font-semibold text-sm">
         💾 Backup Excel
       </button>
+      <!-- v2026.12.31-b สำรองรายปีเป็น Google Sheet (Master) -->
+      <button id="yearBackupOpenBtn" type="button" title="สำรองข้อมูล POS ทั้งปีเป็น Google Sheet 12 แท็บ (2 ที่ กันพลาด)"
+              class="hidden bg-white border-2 border-green-700 text-green-800 hover:bg-green-50 rounded-lg px-4 py-2 font-semibold text-sm">
+        ☁️ สำรองรายปี
+      </button>
       <span class="text-xs text-gray-400">สาขา: <b id="reportBranchLabel" class="text-gray-600"></b></span>
 
       <!-- "Report Master" toggle (2026-09, Master-only) — lets Master flip
@@ -4794,6 +4801,25 @@
 </div>
 
 <!-- ===== 🚚 จัดส่ง: แก้ผู้รับ / Remark ===== -->
+<!-- ===== v2026.12.31-b ☁️ สำรองรายปี ===== -->
+<div id="ybkModal" class="fixed inset-0 bg-black/50 z-[121] hidden flex items-center justify-center p-4">
+  <div class="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[92vh] overflow-y-auto">
+    <div class="flex items-center justify-between px-5 py-3 border-b">
+      <h3 class="font-semibold text-gray-800 text-lg">☁️ สำรองรายปี (Google Sheet)</h3>
+      <button id="ybkCloseBtn" type="button" class="text-gray-400 hover:text-gray-600 text-xl"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="px-5 py-4 flex flex-col gap-3 text-sm">
+      <div class="flex items-center gap-2"><span class="font-semibold">ปี</span>
+        <button id="ybkPrev" type="button" class="w-8 h-8 rounded-md hover:bg-gray-100 font-bold text-gray-500">‹</button>
+        <span id="ybkYear" class="font-bold min-w-[80px] text-center"></span>
+        <button id="ybkNext" type="button" class="w-8 h-8 rounded-md hover:bg-gray-100 font-bold text-gray-500">›</button></div>
+      <div class="text-xs text-gray-500">กดเดือนเพื่อสำรอง (ทีละเดือน) · เดือนที่เคยสำรองแล้ว กดซ้ำ = เขียนแท็บนั้นใหม่ · ทุกวันที่ 1 ตี 3 ระบบสำรองเดือนที่แล้วให้เอง</div>
+      <div id="ybkGrid" class="grid grid-cols-4 sm:grid-cols-6 gap-1.5"></div>
+      <div id="ybkFiles" class="text-xs leading-relaxed"></div>
+      <div class="text-[11px] text-gray-400">ไฟล์มี: สรุปปี · 12 แท็บเดือน (1 แถว = 1 สินค้า + ID/ชื่อเต็ม/แบรนด์/ซีรีส์/Price 1/Price 2/ทุน จาก Product_ID ณ วันสำรอง) · มัดจำ-จอง · ข้อมูลไฟล์ · ค่าคงที่ทั้งหมด ไม่ลิงก์ไฟล์อื่น · ไม่รวมบิลยกเลิก</div>
+    </div>
+  </div>
+</div>
 <!-- ===== v2026.12.29-a 🚫 แจ้งของหมด (จากเมนู ☰ หน้า Report) ===== -->
 <div id="soModal" class="fixed inset-0 bg-black/50 z-[121] hidden flex items-center justify-center p-4">
   <div class="bg-white rounded-xl shadow-xl w-full max-w-md max-h-[92vh] overflow-y-auto">
@@ -9215,6 +9241,8 @@ function applyRoleVisibility() {
   // single-branch Reports view on next render.
   const masterReportBtn = document.getElementById("toggleMasterReportBtn");
   if (masterReportBtn) masterReportBtn.classList.add("hidden"); // v2026.12.28-a เอาออก — ชิป "ทั้งหมด" แทน (Wing 28 Dec 26)
+  const ybkBtn = document.getElementById("yearBackupOpenBtn"); // v2026.12.31-b สำรองรายปี = Master
+  if (ybkBtn) ybkBtn.classList.toggle("hidden", !isAdmin);
   if (!isAdmin && reportViewMode === "master") {
     reportViewMode = "single";
     document.getElementById("masterReportContent").classList.add("hidden");
@@ -11951,6 +11979,77 @@ async function cancelSoldOut_(id) {
     renderReportBillsTable_();
   } catch (e) { showToast(e.message, "error"); }
 }
+
+/* =================================================================
+   v2026.12.31-b ☁️ สำรองรายปีเป็น Google Sheet (Master) — mockup_yearbackup_v2026.12.31-b แบบ A
+   backend 2026-12-31-b-backup: getBackupStatus / backupMonth · กดทีละเดือน (กัน Apps Script เกิน 6 นาที)
+   ================================================================= */
+const YBK_MON = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+let ybkYear = new Date().getFullYear();
+let ybkStatus = null;
+let ybkBusy = false;
+
+function openYearBackup_() {
+  document.getElementById("ybkModal").classList.remove("hidden");
+  loadYearBackupStatus_();
+}
+async function loadYearBackupStatus_() {
+  document.getElementById("ybkYear").textContent = ybkYear + " (" + String(ybkYear + 543).slice(2) + ")";
+  document.getElementById("ybkGrid").innerHTML = '<div class="col-span-6 text-center text-gray-400 py-4"><i class="fa-solid fa-spinner fa-spin"></i> กำลังเช็กไฟล์…</div>';
+  try {
+    ybkStatus = await shipPost_({ action: "getBackupStatus", year: ybkYear });
+  } catch (e) {
+    ybkStatus = { months: [], files: [], error: e.message };
+  }
+  renderYearBackup_();
+}
+function renderYearBackup_() {
+  const st = ybkStatus || { months: [], files: [] };
+  const now = new Date(), cy = now.getFullYear(), cm = now.getMonth() + 1;
+  const done = {}; (st.months || []).forEach((m) => { if (m.at) done[m.month] = m; });
+  document.getElementById("ybkGrid").innerHTML = YBK_MON.map((mn, i) => {
+    const m = i + 1, fut = ybkYear > cy || (ybkYear === cy && m > cm), d = done[m];
+    const cls = fut ? "border-gray-100 text-gray-300 cursor-not-allowed" : d ? "border-emerald-300 bg-emerald-50 hover:bg-emerald-100" : "border-gray-200 hover:bg-gray-50";
+    return `<button type="button" class="ybk-m border rounded-lg px-1.5 py-2 text-center ${cls}" data-m="${m}" ${fut ? "disabled" : ""}>
+      <div class="font-bold text-sm">${mn}</div>
+      <div class="text-[10.5px] leading-tight ${d ? "text-emerald-700" : "text-gray-400"}">${fut ? "ยังไม่ถึง" : d ? "✓ " + escapeHtml(String(d.at).slice(5, 16)) : "ยังไม่สำรอง"}</div></button>`;
+  }).join("");
+  const files = (st.files || []).map((f) => f.url
+    ? `<a href="${escapeHtml(f.url)}" target="_blank" rel="noopener" class="text-emerald-700 underline font-semibold">📗 ${escapeHtml(f.name)}</a>`
+    : `<span class="text-red-600">ไฟล์ ${f.idx}: ${escapeHtml(f.error || "")}</span>`).join("<br>");
+  document.getElementById("ybkFiles").innerHTML = (st.error ? `<span class="text-red-600">${escapeHtml(st.error)}${/action|Unknown|ไม่รู้จัก/i.test(st.error) ? " (ต้องอัป pos_backend 2026-12-31-b-backup)" : ""}</span><br>` : "") +
+    (files || '<span class="text-gray-400">ยังไม่มีไฟล์ของปีนี้ — กดเดือนแรกที่ต้องการ ระบบจะสร้างไฟล์ให้</span>') +
+    (st.folder2Set === false ? '<div class="text-[11px] text-amber-700 mt-1">⚠️ ยังไม่ได้ตั้งโฟลเดอร์ที่ 2 (BACKUP_FOLDER_2) — ตอนนี้สำรองไว้ที่เดียว</div>' : "");
+}
+async function runYearBackupMonth_(m) {
+  if (ybkBusy) return;
+  const done = (ybkStatus && ybkStatus.months || []).some((x) => x.month === m && x.at);
+  if (done && !confirm(`${YBK_MON[m - 1]} ${ybkYear} สำรองไปแล้ว — สำรองใหม่ (เขียนแท็บเดือนนี้ทับทั้งแท็บ) ไหม?`)) return;
+  ybkBusy = true;
+  const btn = document.querySelector(`.ybk-m[data-m="${m}"]`);
+  if (btn) btn.innerHTML = `<div class="font-bold text-sm">${YBK_MON[m - 1]}</div><div class="text-[10.5px] text-sky-700"><i class="fa-solid fa-spinner fa-spin"></i> กำลังทำ</div>`;
+  try {
+    const res = await shipPost_({ action: "backupMonth", year: ybkYear, month: m });
+    const bad = (res.files || []).filter((f) => f.error);
+    showToast((res.message || "สำรองแล้ว") + (bad.length ? " · ⚠️ ไฟล์ที่ " + bad.map((f) => f.idx).join(",") + " ไม่สำเร็จ" : " · 2 ที่"), bad.length ? "error" : "success");
+  } catch (e) {
+    showToast("สำรองไม่สำเร็จ: " + e.message, "error");
+  } finally {
+    ybkBusy = false;
+    loadYearBackupStatus_();
+  }
+}
+function setupYearBackup_() {
+  const open = document.getElementById("yearBackupOpenBtn");
+  if (!open) return;
+  open.addEventListener("click", openYearBackup_);
+  document.getElementById("ybkCloseBtn").addEventListener("click", () => document.getElementById("ybkModal").classList.add("hidden"));
+  document.getElementById("ybkModal").addEventListener("click", (e) => { if (e.target.id === "ybkModal") e.target.classList.add("hidden"); });
+  document.getElementById("ybkPrev").addEventListener("click", () => { ybkYear -= 1; loadYearBackupStatus_(); });
+  document.getElementById("ybkNext").addEventListener("click", () => { ybkYear += 1; loadYearBackupStatus_(); });
+  document.getElementById("ybkGrid").addEventListener("click", (e) => { const b = e.target.closest(".ybk-m"); if (b && !b.disabled) runYearBackupMonth_(Number(b.dataset.m)); });
+}
+
 function setupSoldOut_() {
   ["soCloseBtn", "soCancelBtn"].forEach((id) => document.getElementById(id).addEventListener("click", () => document.getElementById("soModal").classList.add("hidden")));
   document.getElementById("soModal").addEventListener("click", (e) => { if (e.target.id === "soModal") e.target.classList.add("hidden"); });
@@ -27858,6 +27957,7 @@ async function init() {
   document.getElementById("toggleMasterReportBtn").addEventListener("click", toggleReportView);
   setupReportScope_(); // v2026.12.28-a
   setupSoldOut_(); // v2026.12.29-a
+  setupYearBackup_(); // v2026.12.31-b
   document.getElementById("loadTransactionsBtn").addEventListener("click", loadTransactionsForDate);
   document.getElementById("saveOpeningFloatBtn").addEventListener("click", saveOpeningFloatSetting);
   document.getElementById("savePreOrderBankInfoBtn").addEventListener("click", savePreOrderBankInfoSetting);
