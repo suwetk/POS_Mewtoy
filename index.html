@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <!--
   POS Mewtoy หน้าบ้าน — ประวัติเวอร์ชัน (ล่าสุดก่อน)
+  v2027.01.01-a (01 Jan 27) 🧾 แก้/ลบมัดจำ (Master) ที่หัวใบจองหน้า Pre-Order — mockup_deposit_edit_v2027.01.01-b แบบ 1
+    · แก้ทีละก้อน / ติ๊กหลายก้อน · ทั้งงวด · ทั้งใบ → เปลี่ยนวิธีจ่าย หรือลบ · PIN Master + เหตุผล · ต้องอัป pos_backend 2027-01-01-a-depedit
+    · หน้าต่าง "เพิ่มมัดจำหลายรายการ": เลิกตั้งค่าเริ่มต้นเงินสด ต้องเลือกวิธีรับเงินเอง
   v2026.12.31-b (31 Dec 26) ☁️ สำรองรายปีเป็น Google Sheet (Report › ปุ่มข้าง 💾 Backup Excel · Master) — mockup_yearbackup_v2026.12.31-b แบบ A
     · 1 ไฟล์/ปี × 2 ที่ · แท็บ สรุปปี / 12 เดือน (1 แถว = 1 สินค้า + ข้อมูล Product_ID) / มัดจำ-จอง · กดทีละเดือน · ต้องอัป pos_backend 2026-12-31-b-backup
   v2026.12.31-a (31 Dec 26) 📈 สรุปประจำปี ในหน้า "สรุปยอดขายทุกช่องทาง" (Master) — mockup_annual_v2026.12.31-a แบบ B (ตารางขึ้นก่อน กราฟล่าง)
@@ -557,7 +560,7 @@
         <span class="ttl">Retail POS System</span>
         <!-- เลขเวอร์ชันหน้าเว็บ — ไว้เช็กว่าเครื่องนี้โหลดไฟล์ล่าสุดแล้วหรือยัง
              (เปลี่ยนทุกครั้งที่ส่งไฟล์ใหม่) -->
-        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2026.12.31-b</span>
+        <span id="appVersionTag" class="navB-ver" title="เวอร์ชันหน้าเว็บ — ถ้าไม่ตรงกับที่แจ้ง ให้กด Ctrl+Shift+R">v2027.01.01-a</span>
       </div>
       <div class="flex-1"></div>
 
@@ -2707,6 +2710,7 @@
         <select id="poBulkDepositMethodSelect"
                 class="w-full border-2 border-gray-200 rounded-lg px-3 py-2 text-sm bg-white
                        focus:outline-none focus:ring-2 focus:ring-sky-200 focus:border-sky-500">
+          <option value="">— เลือกวิธีรับเงิน —</option>
           <option value="cash">เงินสด</option>
           <option value="transfer">โอน (TT)</option>
           <option value="credit">บัตรเครดิต</option>
@@ -2718,6 +2722,46 @@
       <div class="flex gap-2 justify-end mt-1">
         <button id="poBulkDepositCancelBtn" type="button" class="px-4 py-2 rounded-lg text-gray-600 hover:bg-gray-100 font-medium">ยกเลิก</button>
         <button id="poBulkDepositConfirmBtn" type="button" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-semibold">✅ บันทึกมัดจำ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🧾 แก้/ลบมัดจำ (Master) — v2027.01.01-a · mockup_deposit_edit_v2027.01.01-b แบบ 1 -->
+  <div id="poDepEditModal" class="fixed inset-0 bg-black/50 z-[110] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-3xl p-5 flex flex-col gap-3 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start gap-2">
+        <h3 class="font-semibold text-gray-800 text-lg flex-1">🧾 แก้มัดจำ — <span id="pdeTitle" class="text-sky-700"></span></h3>
+        <button id="pdeCloseBtn" type="button" class="text-gray-400 hover:text-gray-600 text-xl leading-none px-2">✕</button>
+      </div>
+      <p class="text-xs text-gray-500 -mt-2">1 แถว = มัดจำ 1 ก้อนของ 1 รายการ · "งวด" = เงินที่รับในการกดบันทึกครั้งเดียว · ติ๊กหลายก้อน/ทั้งงวด/ทั้งใบ แล้วเปลี่ยนวิธีจ่ายหรือลบพร้อมกัน · ทุกครั้งใช้ PIN Master + เหตุผล · 🔒 = แก้ไม่ได้ (ชี้เพื่อดูเหตุผล)</p>
+      <label class="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" id="pdeAllChk" class="w-4 h-4"> <span id="pdeAllLabel">เลือกทั้งใบ</span></label>
+      <div id="pdeBar" class="hidden flex flex-wrap items-center gap-2 bg-gray-800 text-white rounded-lg px-3 py-2 text-sm">
+        <span id="pdeBarText" class="flex-1"></span>
+        <button id="pdeBarMethodBtn" type="button" class="bg-white text-gray-800 font-semibold px-3 py-1 rounded-lg text-xs">เปลี่ยนวิธีจ่าย…</button>
+        <button id="pdeBarDeleteBtn" type="button" class="bg-red-600 hover:bg-red-700 font-semibold px-3 py-1 rounded-lg text-xs">🗑 ลบที่เลือก</button>
+        <button id="pdeBarClearBtn" type="button" class="bg-gray-200 text-gray-700 font-semibold px-3 py-1 rounded-lg text-xs">ล้างการเลือก</button>
+      </div>
+      <div class="overflow-x-auto"><table class="w-full text-sm"><tbody id="pdeBody"></tbody></table></div>
+      <div id="pdeConfirm" class="hidden border-2 rounded-xl p-3 flex flex-col gap-2">
+        <div id="pdeConfirmTitle" class="font-semibold text-gray-800"></div>
+        <div id="pdeConfirmInfo" class="text-xs rounded-lg p-2"></div>
+        <div id="pdeMethodRow" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div><label class="block text-xs text-gray-500 mb-1">วิธีรับเงิน</label>
+            <select id="pdeMethodSel" class="w-full border-2 border-gray-200 rounded-lg px-2 py-1.5 text-sm bg-white">
+              <option value="">— เลือก —</option><option value="cash">เงินสด</option><option value="transfer">โอน (TT)</option><option value="credit">บัตรเครดิต</option>
+            </select></div>
+          <div id="pdeBankWrap" class="hidden"><label class="block text-xs text-gray-500 mb-1">บัญชีที่รับโอน</label>
+            <select id="pdeBankSel" class="w-full border-2 border-gray-200 rounded-lg px-2 py-1.5 text-sm bg-white"></select></div>
+        </div>
+        <div><label class="block text-xs text-gray-500 mb-1">เหตุผล (บังคับ)</label>
+          <input id="pdeReason" type="text" class="w-full border-2 border-gray-200 rounded-lg px-2 py-1.5 text-sm"></div>
+        <div><label class="block text-xs text-gray-500 mb-1">PIN Master</label>
+          <input id="pdePin" type="password" inputmode="numeric" autocomplete="off" class="w-full border-2 border-gray-200 rounded-lg px-2 py-1.5 text-sm"></div>
+        <div id="pdeError" class="hidden text-sm text-red-600 bg-red-50 rounded-lg px-2 py-1"></div>
+        <div class="flex justify-end gap-2">
+          <button id="pdeCancelBtn" type="button" class="px-4 py-1.5 rounded-lg text-gray-600 hover:bg-gray-100 font-medium text-sm">ยกเลิก</button>
+          <button id="pdeSubmitBtn" type="button" class="px-4 py-1.5 rounded-lg text-white font-semibold text-sm"></button>
+        </div>
       </div>
     </div>
   </div>
@@ -14981,6 +15025,7 @@ function renderPreOrderPoList() {
   // Reset + rebuild alongside the HTML below — see the "💰 เพิ่มมัดจำ" button's
   // own comment further down for why this exists.
   poListBulkDepositGroups = [];
+  poDepEditGroups = [];
 
   tbody.innerHTML = sortedGroupEntries
     .map(([poId, lines]) => {
@@ -14996,6 +15041,13 @@ function renderPreOrderPoList() {
         (l) => l.status === PO_STATUS_WAITING_LABEL || l.status === PO_STATUS_INVOICED_LABEL
       );
       let bulkDepositBtnHtml = "";
+      // v2027.01.01-a 🧾 แก้มัดจำ (Master) — ใบจองที่มีมัดจำอย่างน้อย 1 ก้อน
+      let depEditBtnHtml = "";
+      if (currentStaff && isAdminRole(currentStaff.role) && pdeGroupHasDeposits_(lines)) {
+        const depIdx = poDepEditGroups.length;
+        poDepEditGroups.push({ poId: poId, customerName: first.customerName, lines: lines });
+        depEditBtnHtml = `<button type="button" class="po-dep-edit-btn block text-[11px] bg-gray-800 hover:bg-gray-900 text-white font-semibold px-2 py-1 rounded-lg mt-1" data-dep-idx="${depIdx}">🧾 แก้มัดจำ</button>`;
+      }
       if (eligibleForDeposit.length >= 2) {
         const groupIdx = poListBulkDepositGroups.length;
         poListBulkDepositGroups.push({ poId: poId, customerName: first.customerName, customerCode: first.customerCode, lines: eligibleForDeposit });
@@ -15012,6 +15064,7 @@ function renderPreOrderPoList() {
               <button type="button" class="po-print-btn text-[11px] bg-gray-100 hover:bg-gray-200 text-gray-600 font-semibold px-2 py-1 rounded-lg mt-1" data-po-id="${escapeHtml(poId)}">🖨️ พิมพ์ใบจอง</button>
               <button type="button" class="po-cust-img-btn block text-[11px] bg-sky-500 hover:bg-sky-600 text-white font-semibold px-2 py-1 rounded-lg mt-1" data-po-id="${escapeHtml(poId)}">📷 รูปให้ลูกค้า</button>
               ${bulkDepositBtnHtml}
+              ${depEditBtnHtml}
             </td>
             <td rowspan="${lines.length}" class="py-2 pr-3 align-top bg-emerald-50/30 break-words">
               <div class="font-medium text-gray-700">${escapeHtml(first.customerName || "-")}</div>
@@ -15035,6 +15088,13 @@ function renderPreOrderPoList() {
     .join("");
 
   wirePreOrderActionButtons(tbody);
+
+  tbody.querySelectorAll(".po-dep-edit-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const group = poDepEditGroups[Number(btn.getAttribute("data-dep-idx"))];
+      if (group) openPoDepEditModal(group);
+    });
+  });
 
   tbody.querySelectorAll(".po-list-bulk-deposit-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -16240,7 +16300,7 @@ function openPoBulkDepositModal(group) {
   codeWrap.innerHTML = codeHtml;
   codeWrap.classList.toggle("hidden", !codeHtml);
   document.getElementById("poBulkDepositTotalInput").value = "";
-  document.getElementById("poBulkDepositMethodSelect").value = "cash";
+  document.getElementById("poBulkDepositMethodSelect").value = ""; // v2027.01.01-a ไม่มีค่าเริ่มต้น (เคสลงเงินสดผิด 16 Dec 26)
   hidePoBulkDepositModalError();
   renderPoBulkDepositChecklist();
   document.getElementById("poBulkDepositModal").classList.remove("hidden");
@@ -16362,6 +16422,10 @@ async function submitPoBulkDeposit() {
   }
 
   const method = document.getElementById("poBulkDepositMethodSelect").value;
+  if (!method) {
+    showPoBulkDepositModalError("กรุณาเลือกวิธีรับเงิน (เงินสด / โอน / บัตรเครดิต)");
+    return;
+  }
 
   const btn = document.getElementById("poBulkDepositConfirmBtn");
   const originalHtml = btn.innerHTML;
@@ -16394,6 +16458,246 @@ async function submitPoBulkDeposit() {
     btn.disabled = false;
     btn.innerHTML = originalHtml;
   }
+}
+
+/* ---------------- 🧾 แก้/ลบมัดจำ (Master) — v2027.01.01-a ----------------
+   mockup_deposit_edit_v2027.01.01-b แบบ 1 · backend 2027-01-01-a-depedit:
+   editPreOrderDeposits {changes:[{depositId, amount, method, bankAccountId}]} /
+   deletePreOrderDeposits {depositIds} — approverPin = Master ทุกครั้ง + reason */
+let poDepEditGroups = [];   // ใบจองที่ render ล่าสุด (index ตามปุ่ม 🧾)
+let pdeState = null;        // { poId, title, rows, checked:Set, editingId, edit:{}, mode, ids }
+const PDE_TH_MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function pdeFmtAt_(s) {
+  const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  if (!m) return String(s || "");
+  // ISO (Z) จาก Date → เวลาไทย
+  if (/Z$/.test(String(s))) {
+    const d = new Date(s); if (!isNaN(d)) {
+      const t = new Date(d.getTime() + 7 * 3600000);
+      return ("0" + t.getUTCDate()).slice(-2) + " " + PDE_TH_MON[t.getUTCMonth()] + " " + String(t.getUTCFullYear()).slice(2) + " " + ("0" + t.getUTCHours()).slice(-2) + ":" + ("0" + t.getUTCMinutes()).slice(-2);
+    }
+  }
+  return m[3] + " " + PDE_TH_MON[Number(m[2]) - 1] + " " + m[1].slice(2) + " " + m[4] + ":" + m[5];
+}
+function pdeMethodLabel_(m) { return m === "transfer" ? "โอน" : m === "credit" ? "บัตรเครดิต" : "เงินสด"; }
+function pdeMethodPill_(r) {
+  const cls = r.method === "transfer" ? "bg-sky-100 text-sky-800" : r.method === "credit" ? "bg-violet-100 text-violet-800" : "bg-amber-100 text-amber-800";
+  const bank = r.method === "transfer" && r.bankAccount ? ` <span class="text-[10px] text-gray-400">${escapeHtml((r.bankAccount.match(/\(([^)]*)\)\s*$/) || [, ""])[1])}</span>` : "";
+  return `<span class="text-[11px] rounded-full px-2 py-0.5 ${cls}">${pdeMethodLabel_(r.method)}</span>${bank}`;
+}
+// เหตุผลที่แก้ไม่ได้ — ตรงกับ poDepositLockReason_ ฝั่ง backend
+function pdeLockReason_(line, depositId) {
+  if (line.status === PO_STATUS_DONE_LABEL) return "รายการนี้เสร็จสิ้นแล้ว (มัดจำถูกหักในบิลรับของ)";
+  if (line.status === PO_STATUS_CANCELLED_LABEL) return "รายการนี้ยกเลิกแล้ว";
+  if (line.fulfilledTransactionId) return "รับของแล้ว (บิล " + line.fulfilledTransactionId + ")";
+  if (line.openedWithTransactionId && /-D1$/.test(depositId)) return "รับพร้อมบิล " + line.openedWithTransactionId + " — แก้ที่บิลแทน";
+  return "";
+}
+function pdeGroupHasDeposits_(lines) { return lines.some((l) => (l.depositHistory || []).some((d) => d.depositId)); }
+
+async function openPoDepEditModal(group) {
+  const rows = [];
+  group.lines.forEach((l) => (l.depositHistory || []).forEach((d) => {
+    if (!d.depositId) return;
+    rows.push({ depositId: d.depositId, lineId: l.lineId, itemName: l.itemName, qty: l.qty, amount: Number(d.amount) || 0,
+      method: d.method || "cash", bankAccount: d.bankAccount || "", paidAt: d.paidAt || "", receivedBy: d.receivedBy || "",
+      lock: pdeLockReason_(l, d.depositId) });
+  }));
+  rows.sort((a, b) => String(a.paidAt).localeCompare(String(b.paidAt)) || a.lineId.localeCompare(b.lineId, undefined, { numeric: true }));
+  pdeState = { poId: group.poId, title: group.poId + " · " + (group.customerName || ""), rows: rows, checked: new Set(), editingId: null, edit: {}, mode: null, ids: [] };
+  document.getElementById("pdeTitle").textContent = pdeState.title;
+  document.getElementById("pdeConfirm").classList.add("hidden");
+  document.getElementById("poDepEditModal").classList.remove("hidden");
+  renderPdeTable_();
+  if (wsBankAccountsCache.length === 0) { try { await loadWSBankAccounts(); } catch (e) { /* ไม่มีบัญชีก็ยังใช้ค่าเดิมได้ */ } }
+}
+function closePoDepEditModal() { pdeState = null; document.getElementById("poDepEditModal").classList.add("hidden"); }
+
+function pdeGroups_() {
+  const out = []; const byKey = {};
+  pdeState.rows.forEach((r) => {
+    const key = r.paidAt + "|" + r.receivedBy;
+    if (!byKey[key]) { byKey[key] = { key: key, paidAt: r.paidAt, receivedBy: r.receivedBy, rows: [] }; out.push(byKey[key]); }
+    byKey[key].rows.push(r);
+  });
+  return out;
+}
+function renderPdeTable_() {
+  const s = pdeState; if (!s) return;
+  const unlocked = s.rows.filter((r) => !r.lock);
+  const total = s.rows.reduce((a, r) => a + r.amount, 0);
+  const allChk = document.getElementById("pdeAllChk");
+  allChk.checked = unlocked.length > 0 && unlocked.every((r) => s.checked.has(r.depositId));
+  allChk.disabled = unlocked.length === 0;
+  document.getElementById("pdeAllLabel").textContent = `เลือกทั้งใบ (${unlocked.length} ก้อน · ${formatMoney(unlocked.reduce((a, r) => a + r.amount, 0))})`;
+  const sel = s.rows.filter((r) => s.checked.has(r.depositId));
+  document.getElementById("pdeBar").classList.toggle("hidden", sel.length === 0);
+  document.getElementById("pdeBarText").innerHTML = `เลือกแล้ว ${sel.length} ก้อน · <b>${formatMoney(sel.reduce((a, r) => a + r.amount, 0))}</b>`;
+  const btn = (cls, icon, title, attrs) => `<button type="button" class="${cls} w-7 h-7 inline-flex items-center justify-center rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-xs" title="${title}" ${attrs}>${icon}</button>`;
+  let html = "";
+  pdeGroups_().forEach((g, gi) => {
+    const gu = g.rows.filter((r) => !r.lock);
+    const gChecked = gu.length > 0 && gu.every((r) => s.checked.has(r.depositId));
+    html += `<tr class="bg-slate-100"><td class="py-1.5 px-2 w-8">${gu.length ? `<input type="checkbox" class="pde-g-chk w-4 h-4" data-g="${gi}" ${gChecked ? "checked" : ""}>` : "🔒"}</td>
+      <td class="py-1.5 font-semibold text-xs text-gray-700" colspan="2">งวด ${escapeHtml(pdeFmtAt_(g.paidAt))} · ${escapeHtml(g.receivedBy || "-")} · ${g.rows.length} รายการ</td>
+      <td class="py-1.5 text-right font-semibold tabular-nums">${formatMoney(g.rows.reduce((a, r) => a + r.amount, 0))}</td>
+      <td class="py-1.5 px-2 text-right whitespace-nowrap">${gu.length ? btn("pde-g-method", "✏️", "เปลี่ยนวิธีจ่ายทั้งงวด", `data-g="${gi}"`) + " " + btn("pde-g-del", "🗑", "ลบทั้งงวด", `data-g="${gi}"`) : ""}</td></tr>`;
+    g.rows.forEach((r) => {
+      const chk = s.checked.has(r.depositId);
+      if (s.editingId === r.depositId) {
+        const e = s.edit;
+        html += `<tr class="bg-sky-50 border-b border-gray-100"><td class="py-1.5 px-2"></td>
+          <td class="py-1.5 text-gray-700">${escapeHtml(r.itemName)} <span class="text-gray-400 text-xs">x${r.qty}</span></td>
+          <td class="py-1.5"><select id="pdeEdMethod" class="border-2 border-gray-200 rounded-md px-1 py-0.5 text-xs bg-white">
+            <option value="">— เลือก —</option>${["cash", "transfer", "credit"].map((m) => `<option value="${m}" ${e.method === m ? "selected" : ""}>${pdeMethodLabel_(m)}</option>`).join("")}</select>
+            <select id="pdeEdBank" class="${e.method === "transfer" ? "" : "hidden"} border-2 border-gray-200 rounded-md px-1 py-0.5 text-xs bg-white max-w-[12rem] mt-1"><option value="">(บัญชีเดิม/ค่าเริ่มต้น)</option>${wsBankAccountsCache.length ? buildWSBankAccountOptionsHtml_(e.bankId || "") : ""}</select></td>
+          <td class="py-1.5 text-right"><input id="pdeEdAmount" type="number" step="0.01" min="0" value="${e.amount}" class="w-24 border-2 border-gray-200 rounded-md px-1 py-0.5 text-xs text-right tabular-nums"></td>
+          <td class="py-1.5 px-2 text-right whitespace-nowrap">${btn("pde-ed-ok", "✔", "ยืนยันแก้", "")} ${btn("pde-ed-cancel", "✖", "ยกเลิก", "")}</td></tr>`;
+        return;
+      }
+      html += `<tr class="border-b border-gray-100 ${chk ? "bg-red-50" : ""}"><td class="py-1.5 px-2">${r.lock ? `<span title="${escapeHtml(r.lock)}">🔒</span>` : `<input type="checkbox" class="pde-chk w-4 h-4" data-id="${escapeHtml(r.depositId)}" ${chk ? "checked" : ""}>`}</td>
+        <td class="py-1.5 text-gray-700" style="overflow-wrap:anywhere">${escapeHtml(r.itemName)} <span class="text-gray-400 text-xs">x${r.qty}</span></td>
+        <td class="py-1.5">${pdeMethodPill_(r)}</td>
+        <td class="py-1.5 text-right tabular-nums">${formatMoney(r.amount)}</td>
+        <td class="py-1.5 px-2 text-right whitespace-nowrap">${r.lock ? `<span class="text-[11px] text-gray-400" title="${escapeHtml(r.lock)}">แก้ไม่ได้</span>` : btn("pde-ed", "✏️", "แก้ก้อนนี้", `data-id="${escapeHtml(r.depositId)}"`) + " " + btn("pde-del", "🗑", "ลบก้อนนี้", `data-id="${escapeHtml(r.depositId)}"`)}</td></tr>`;
+    });
+  });
+  html += `<tr><td></td><td class="py-2 font-semibold" colspan="2">มัดจำรวมใบนี้</td><td class="py-2 text-right font-semibold tabular-nums">${formatMoney(total)}</td><td></td></tr>`;
+  if (s.rows.length === 0) html = `<tr><td class="py-6 text-center text-gray-400">ใบจองนี้ยังไม่มีมัดจำ</td></tr>`;
+  const body = document.getElementById("pdeBody");
+  body.innerHTML = html;
+  const groups = pdeGroups_();
+  const rowById = (id) => s.rows.find((r) => r.depositId === id);
+  body.querySelectorAll(".pde-chk").forEach((c) => c.addEventListener("change", () => { c.checked ? s.checked.add(c.dataset.id) : s.checked.delete(c.dataset.id); renderPdeTable_(); }));
+  body.querySelectorAll(".pde-g-chk").forEach((c) => c.addEventListener("change", () => {
+    groups[Number(c.dataset.g)].rows.filter((r) => !r.lock).forEach((r) => (c.checked ? s.checked.add(r.depositId) : s.checked.delete(r.depositId)));
+    renderPdeTable_();
+  }));
+  const groupIds = (el) => groups[Number(el.dataset.g)].rows.filter((r) => !r.lock).map((r) => r.depositId);
+  body.querySelectorAll(".pde-g-method").forEach((b) => b.addEventListener("click", () => pdeOpenConfirm_("method", groupIds(b))));
+  body.querySelectorAll(".pde-g-del").forEach((b) => b.addEventListener("click", () => pdeOpenConfirm_("delete", groupIds(b))));
+  body.querySelectorAll(".pde-del").forEach((b) => b.addEventListener("click", () => pdeOpenConfirm_("delete", [b.dataset.id])));
+  body.querySelectorAll(".pde-ed").forEach((b) => b.addEventListener("click", () => {
+    const r = rowById(b.dataset.id);
+    s.editingId = r.depositId;
+    s.edit = { amount: r.amount, method: r.method, bankId: r.method === "transfer" ? wpeBankIdForLabel_(r.bankAccount) : "" };
+    document.getElementById("pdeConfirm").classList.add("hidden");
+    renderPdeTable_();
+  }));
+  const em = document.getElementById("pdeEdMethod");
+  if (em) {
+    em.addEventListener("change", () => { s.edit.method = em.value; s.edit.amount = document.getElementById("pdeEdAmount").value; renderPdeTable_(); });
+    document.getElementById("pdeEdBank").addEventListener("change", (ev) => { s.edit.bankId = ev.target.value; });
+    document.getElementById("pdeEdAmount").addEventListener("input", (ev) => { s.edit.amount = ev.target.value; });
+    body.querySelector(".pde-ed-cancel").addEventListener("click", () => { s.editingId = null; document.getElementById("pdeConfirm").classList.add("hidden"); renderPdeTable_(); });
+    body.querySelector(".pde-ed-ok").addEventListener("click", () => {
+      const amt = Number(document.getElementById("pdeEdAmount").value) || 0;
+      const m = document.getElementById("pdeEdMethod").value;
+      if (!m) { alertPde_("กรุณาเลือกวิธีรับเงิน"); return; }
+      if (!(amt > 0)) { alertPde_("ยอดต้องมากกว่า 0 (ถ้าจะเอาออก ใช้ 🗑)"); return; }
+      s.edit = { amount: amt, method: m, bankId: m === "transfer" ? document.getElementById("pdeEdBank").value : "" };
+      pdeOpenConfirm_("edit1", [s.editingId]);
+    });
+  }
+}
+function alertPde_(msg) { showToast(msg, "error"); }
+
+function pdeOpenConfirm_(mode, ids) {
+  const s = pdeState; if (!s || !ids.length) return;
+  s.mode = mode; s.ids = ids.slice();
+  if (mode !== "edit1") s.editingId = null;
+  const rows = s.rows.filter((r) => ids.indexOf(r.depositId) !== -1);
+  const sum = rows.reduce((a, r) => a + r.amount, 0);
+  const title = document.getElementById("pdeConfirmTitle"), info = document.getElementById("pdeConfirmInfo");
+  const submit = document.getElementById("pdeSubmitBtn"), box = document.getElementById("pdeConfirm");
+  const days = {};
+  rows.forEach((r) => { const d = pdeFmtAt_(r.paidAt).slice(0, 9); days[d + " " + pdeMethodLabel_(r.method)] = (days[d + " " + pdeMethodLabel_(r.method)] || 0) + r.amount; });
+  const dayTxt = Object.keys(days).map((k) => k + " " + formatMoney(days[k])).join(" · ");
+  const remain = s.rows.reduce((a, r) => a + r.amount, 0) - (mode === "delete" ? sum : 0);
+  document.getElementById("pdeMethodRow").classList.toggle("hidden", mode !== "method");
+  if (mode === "delete") {
+    title.textContent = `🗑 ยืนยันลบ ${rows.length} ก้อน (${formatMoney(sum)})`;
+    info.className = "text-xs rounded-lg p-2 bg-red-50 text-red-800";
+    info.innerHTML = `${escapeHtml(dayTxt)}<br>มัดจำใบนี้จะเหลือ ${formatMoney(remain)} · ยอดมัดจำของวันนั้นในรายงานลดลงตามนี้ · ประวัติเก็บในแท็บ PreOrderDepositEdits`;
+    submit.textContent = "ลบ"; submit.className = "px-4 py-1.5 rounded-lg text-white font-semibold text-sm bg-red-600 hover:bg-red-700";
+    box.className = "border-2 border-red-200 rounded-xl p-3 flex flex-col gap-2";
+  } else if (mode === "method") {
+    title.textContent = `เปลี่ยนวิธีจ่าย ${rows.length} ก้อน (${formatMoney(sum)})`;
+    info.className = "text-xs rounded-lg p-2 bg-slate-50 text-gray-600";
+    info.textContent = "เดิม: " + dayTxt + " · ยอดและวันที่รับเงินคงเดิม";
+    document.getElementById("pdeMethodSel").value = "";
+    document.getElementById("pdeBankSel").innerHTML = `<option value="">(บัญชีเดิม/ค่าเริ่มต้น)</option>` + (wsBankAccountsCache.length ? buildWSBankAccountOptionsHtml_("") : "");
+    document.getElementById("pdeBankWrap").classList.add("hidden");
+    submit.textContent = "บันทึก"; submit.className = "px-4 py-1.5 rounded-lg text-white font-semibold text-sm bg-sky-600 hover:bg-sky-700";
+    box.className = "border-2 border-sky-200 rounded-xl p-3 flex flex-col gap-2";
+  } else {
+    const r = rows[0], e = s.edit;
+    title.textContent = `✏️ แก้ก้อน ${r.itemName}`;
+    info.className = "text-xs rounded-lg p-2 bg-slate-50 text-gray-600";
+    info.textContent = `เดิม ${pdeMethodLabel_(r.method)} ${formatMoney(r.amount)} → ใหม่ ${pdeMethodLabel_(e.method)} ${formatMoney(e.amount)} · วันที่รับเงินคงเดิม (${pdeFmtAt_(r.paidAt)})`;
+    submit.textContent = "บันทึกการแก้"; submit.className = "px-4 py-1.5 rounded-lg text-white font-semibold text-sm bg-sky-600 hover:bg-sky-700";
+    box.className = "border-2 border-sky-200 rounded-xl p-3 flex flex-col gap-2";
+  }
+  document.getElementById("pdeReason").value = "";
+  document.getElementById("pdePin").value = "";
+  document.getElementById("pdeError").classList.add("hidden");
+  box.classList.remove("hidden");
+  box.scrollIntoView({ block: "nearest" });
+  document.getElementById("pdeReason").focus();
+}
+function pdeError_(msg) { const el = document.getElementById("pdeError"); el.textContent = msg; el.classList.remove("hidden"); }
+
+async function submitPde_() {
+  const s = pdeState; if (!s || !s.ids.length) return;
+  const reason = document.getElementById("pdeReason").value.trim();
+  const approverPin = document.getElementById("pdePin").value.trim();
+  if (!reason) return pdeError_("กรุณาใส่เหตุผล");
+  if (!approverPin) return pdeError_("กรุณาใส่ PIN Master");
+  const base = { pin: currentStaff ? currentStaff.pin : "", approverPin: approverPin, branch: getBranchCode(), reason: reason };
+  let payload;
+  if (s.mode === "delete") payload = Object.assign({ action: "deletePreOrderDeposits", depositIds: s.ids }, base);
+  else if (s.mode === "method") {
+    const m = document.getElementById("pdeMethodSel").value;
+    if (!m) return pdeError_("กรุณาเลือกวิธีรับเงิน");
+    const bankId = m === "transfer" ? document.getElementById("pdeBankSel").value : "";
+    payload = Object.assign({ action: "editPreOrderDeposits", changes: s.rows.filter((r) => s.ids.indexOf(r.depositId) !== -1)
+      .map((r) => ({ depositId: r.depositId, amount: r.amount, method: m, bankAccountId: bankId })) }, base);
+  } else {
+    payload = Object.assign({ action: "editPreOrderDeposits", changes: [{ depositId: s.ids[0], amount: Number(s.edit.amount), method: s.edit.method, bankAccountId: s.edit.bankId || "" }] }, base);
+  }
+  const scriptUrl = getAppsScriptUrl();
+  if (scriptUrl === "YOUR_URL_HERE") return pdeError_("กรุณาวางลิงก์ Apps Script Web App ที่แท็บ Settings ก่อน");
+  const btn = document.getElementById("pdeSubmitBtn"); const orig = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+  try {
+    const res = await fetch(scriptUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
+    const result = await res.json();
+    if (!result || result.status !== "success") throw new Error((result && result.message) || "บันทึกไม่สำเร็จ");
+    showToast(result.message || "บันทึกเรียบร้อยแล้ว", "success");
+    closePoDepEditModal();
+    loadPreOrders();
+  } catch (err) {
+    console.error(err);
+    pdeError_(err.message);
+  } finally {
+    btn.disabled = false; btn.innerHTML = orig;
+  }
+}
+
+function setupPoDepEditModal() {
+  document.getElementById("pdeCloseBtn").addEventListener("click", closePoDepEditModal);
+  document.getElementById("poDepEditModal").addEventListener("click", (e) => { if (e.target.id === "poDepEditModal") closePoDepEditModal(); });
+  document.getElementById("pdeAllChk").addEventListener("change", (e) => {
+    const s = pdeState; if (!s) return;
+    s.rows.filter((r) => !r.lock).forEach((r) => (e.target.checked ? s.checked.add(r.depositId) : s.checked.delete(r.depositId)));
+    renderPdeTable_();
+  });
+  document.getElementById("pdeBarClearBtn").addEventListener("click", () => { if (pdeState) { pdeState.checked.clear(); document.getElementById("pdeConfirm").classList.add("hidden"); renderPdeTable_(); } });
+  document.getElementById("pdeBarDeleteBtn").addEventListener("click", () => pdeState && pdeOpenConfirm_("delete", Array.from(pdeState.checked)));
+  document.getElementById("pdeBarMethodBtn").addEventListener("click", () => pdeState && pdeOpenConfirm_("method", Array.from(pdeState.checked)));
+  document.getElementById("pdeMethodSel").addEventListener("change", (e) => document.getElementById("pdeBankWrap").classList.toggle("hidden", e.target.value !== "transfer"));
+  document.getElementById("pdeCancelBtn").addEventListener("click", () => { document.getElementById("pdeConfirm").classList.add("hidden"); if (pdeState) { pdeState.mode = null; } });
+  document.getElementById("pdeSubmitBtn").addEventListener("click", submitPde_);
 }
 
 function setupPoBulkDepositModal() {
@@ -17693,6 +17997,7 @@ function setupPreOrderTab() {
   setupPoBulkFulfillModal();
   setupPreOrderAddDepositModal();
   setupPoBulkDepositModal();
+  setupPoDepEditModal(); // v2027.01.01-a
   setupPreOrderCancelModal();
   setupPoImportTab();
   setupPoProductSearch();
